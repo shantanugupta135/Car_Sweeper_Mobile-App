@@ -1,98 +1,252 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {ScrollView,View,Text,Image} from "react-native"
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import GradientBackground from "../../components/GradientBackground"
+import GlassView from "../../components/GlassView"
+import AnimatedStatusRing from "../../components/AnimatedStatusRing"
+import DashboardTile from "../../components/DashboardTile"
+import ActivityCard from "../../components/ActivityCard"
+import FabButton from "../../components/FabButton"
+import { LinearGradient } from "expo-linear-gradient"
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { TouchableOpacity } from "react-native";
+import { Link } from "expo-router";
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+export default function Home(){
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+const car = {
+
+name:"BMW 5 Series",
+number:"MH 02 AB 1234",
+image:"https://images.pexels.com/photos/261986/pexels-photo-261986.jpeg"
+
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+return(
+
+<GradientBackground>
+
+<SafeAreaView style={{flex:1}}>
+
+<ScrollView
+contentContainerStyle={{
+padding:20,
+paddingBottom:120
+}}
+>
+<StatusBar style="light" />
+
+<View
+style={{
+flexDirection:"row",
+justifyContent:"space-between",
+alignItems:"center",
+marginBottom:25
+}}
+>
+
+<View>
+
+<Text style={{color:"#64748b",fontSize:20}}>
+Auto Glow
+</Text>
+
+<Text
+style={{
+color:"#fff",
+fontSize:26,
+fontWeight:"bold"
+}}
+>
+Good Morning
+</Text>
+
+</View>
+<Link href="/(tabs)/profile" asChild>
+<TouchableOpacity
+style={{
+height:40,
+width:40,
+borderRadius:20,
+backgroundColor:"#1e293b",
+justifyContent:"center",
+alignItems:"center"
+}}
+>
+
+<Text style={{color:"#fff",fontWeight:"bold"}}>
+AK
+</Text>
+
+</TouchableOpacity>
+</Link>
+</View>
+
+<GlassView>
+
+<View
+style={{
+flexDirection:"row",
+justifyContent:"space-between"
+}}
+>
+
+<View>
+
+<View
+style={{
+backgroundColor:"rgba(6,182,212,0.15)",
+paddingHorizontal:10,
+paddingVertical:4,
+borderRadius:20,
+alignSelf:"flex-start",
+marginBottom:6
+}}
+>
+<Text style={{color:"#06b6d4",fontSize:12}}>
+● IN PROGRESS
+</Text>
+</View>
+
+<Text
+style={{
+color:"#fff",
+fontSize:20,
+fontWeight:"bold"
+}}
+>
+
+{car.name}
+
+</Text>
+
+<Text style={{color:"#94a3b8"}}>
+
+{car.number}
+
+</Text>
+
+</View>
+
+<AnimatedStatusRing progress={68}/>
+
+</View>
+
+<View style={{marginTop:14}}>
+
+<Image
+source={{uri:car.image}}
+style={{
+height:150,
+borderRadius:16
+}}
+/>
+
+<LinearGradient
+colors={["transparent","#020617"]}
+style={{
+position:"absolute",
+bottom:0,
+left:0,
+right:0,
+height:80,
+borderBottomLeftRadius:16,
+borderBottomRightRadius:16
+}}
+/>
+
+<View
+style={{
+position:"absolute",
+bottom:12,
+left:12,
+backgroundColor:"rgba(6,182,212,0.2)",
+paddingHorizontal:12,
+paddingVertical:6,
+borderRadius:20
+}}
+>
+<Text style={{color:"#06b6d4",fontSize:12}}>
+Health Score: 92%
+</Text>
+</View>
+
+</View>
+
+
+<View
+style={{
+flexDirection:"row",
+justifyContent:"space-between",
+marginTop:10
+}}
+>
+
+<Text style={{color:"#94a3b8"}}>
+
+Cleaner: Rajesh Kumar
+
+</Text>
+
+<Text style={{color:"#94a3b8"}}>
+
+ETA: 07:45 AM
+
+</Text>
+
+</View>
+
+</GlassView>
+
+<View
+style={{
+flexDirection:"row",
+flexWrap:"wrap",
+justifyContent:"space-between"
+}}
+>
+
+<DashboardTile label="Next Clean" value="07:15 AM" sub="Tomorrow"/>
+<DashboardTile label="Plan" value="Premium Shield" sub="18 days left"/>
+<DashboardTile label="This Month" value="22 Washes" sub="3 missed"/>
+<DashboardTile label="Rating" value="4.8" sub="Avg rating"/>
+
+</View>
+
+<View style={{marginTop:20}}>
+
+<Text
+style={{
+color:"#fff",
+fontWeight:"bold",
+marginBottom:10
+}}
+>
+
+Recent Activity
+
+</Text>
+
+<ActivityCard
+title="Exterior Wash"
+time="Today 07:15 AM"
+status="Cleaning"
+/>
+
+<ActivityCard
+title="Full Service"
+time="Yesterday"
+status="Completed"
+/>
+
+</View>
+
+</ScrollView>
+</SafeAreaView>
+
+
+</GradientBackground>
+
+)
+
+}
