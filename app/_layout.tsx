@@ -1,40 +1,66 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import 'react-native-reanimated';
 
-import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+SplashScreen.preventAutoHideAsync();
 
-// ✅ This handles routing AFTER auth is available
 function RootNavigator() {
   const { user, loading } = useAuth();
-  const colorScheme = useColorScheme();
 
-  if (loading) return null; // or splash screen
+  if (loading) return null;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        {!user ? (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      {!user ? (
+        <>
+          <Stack.Screen name="onboarding" />
           <Stack.Screen name="(auth)" />
-        ) : (
+        </>
+      ) : (
+        <>
           <Stack.Screen name="(tabs)" />
-        )}
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+          <Stack.Screen name="cleaning-status" />
+          <Stack.Screen name="rating" />
+          <Stack.Screen name="complaint" />
+          <Stack.Screen name="photos" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="schedule" />
+        </>
+      )}
+    </Stack>
   );
 }
 
 export default function Layout() {
+  const [fontsLoaded] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+
+  useEffect(() => {
+    if (fontsLoaded) SplashScreen.hideAsync();
+  }, [fontsLoaded]);
+
+  if (!fontsLoaded) return null;
+
   return (
     <AuthProvider>
       <RootNavigator />
+      <StatusBar style="dark" />
     </AuthProvider>
   );
 }
