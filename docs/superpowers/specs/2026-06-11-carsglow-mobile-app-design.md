@@ -1,0 +1,177 @@
+# CarsGlow Mobile App — Design Spec
+
+**Date:** 2026-06-11
+**Status:** Approved by user
+**Source feature reference:** `d:\carSweeper\Car_Sweeper-main` (Next.js web app, "SmartCar Care" / CarsGlow)
+**Target:** `d:\carSweeper\sweeper-clean-expoapp` (Expo 54, expo-router 6, React Native 0.81)
+
+## Goal
+
+Rebuild the Expo app to deliver feature parity with the Car_Sweeper web app's authenticated experience, as a UI-only app backed by a typed mock data layer whose contracts a future backend can implement without touching UI code.
+
+## Decisions (user-confirmed)
+
+1. **Entry experience:** 3-slide onboarding carousel (no full landing page port), then login/signup.
+2. **Theme:** Light & vibrant, Indian mass-market consumer aesthetic (Swiggy/Paytm/Tata Neu energy) — not the web app's dark glassmorphism.
+3. **Brand:** CarsGlow.
+4. **Approach:** Clean rebuild on the existing expo-router skeleton. Delete stale `(dashboard)` route group, `app/modal.tsx`, and the broken axios-based auth service. Rewrite all screens/components for the new design system.
+
+## Design System
+
+### Palette — "Saffron & Trust" (light, vibrant)
+
+| Token | Hex | Usage |
+|---|---|---|
+| `primary` | `#EA580C` | Primary actions, FAB, active tab, hero gradients (with `#F97316`) |
+| `onPrimary` | `#FFFFFF` | Text/icons on primary |
+| `primarySoft` | `#FFEDD5` | Primary-tinted chips/badges backgrounds |
+| `accent` | `#1D4ED8` | Trust/secondary actions, links, info badges |
+| `accentSoft` | `#DBEAFE` | Accent-tinted backgrounds |
+| `success` | `#059669` | Completed states, streaks |
+| `successSoft` | `#D1FAE5` | Success-tinted backgrounds |
+| `warning` | `#D97706` | Waiting states |
+| `warningSoft` | `#FEF3C7` | Waiting-tinted backgrounds |
+| `danger` | `#DC2626` | Errors, missed services, destructive actions |
+| `dangerSoft` | `#FEE2E2` | Danger-tinted backgrounds |
+| `gold` | `#F59E0B` | Star ratings |
+| `background` | `#FFF7ED` | Screen background (warm cream) |
+| `card` | `#FFFFFF` | Cards/surfaces |
+| `text` | `#0F172A` | Primary text |
+| `textMuted` | `#64748B` | Secondary text |
+| `border` | `#FED7AA` / `#F1F5F9` | Warm borders on cream / neutral borders on cards |
+
+All foreground/background pairs meet WCAG 4.5:1 for text and 3:1 for large UI glyphs.
+
+### Typography
+
+- **Family:** Plus Jakarta Sans via `@expo-google-fonts/plus-jakarta-sans` + `expo-font` (new dependency).
+- **Scale:** 12 / 14 / 16 / 18 / 22 / 28 / 34. Body minimum 14, inputs 16.
+- **Weights:** 800 (screen titles, hero numbers), 700 (card titles, buttons), 600 (labels, badges), 400 (body).
+- Tabular/monospace styling (`fontVariant: ['tabular-nums']`) for prices, plates, timers.
+
+### Visual style
+
+- Vibrant block-based: white cards (radius 16, soft shadow `shadowOpacity ~0.06`, elevation 2) on warm cream; bold color-soft tiles for stats; saffron gradient (`#EA580C → #F97316`, expo-linear-gradient) for the home hero card and primary buttons.
+- Pill badges with `*Soft` backgrounds + strong-color text and a leading icon (color never the only indicator).
+- Press feedback: scale 0.97 + opacity, 150ms (Reanimated or `Pressable` style function).
+- Micro-animations: 150–300ms, ease-out enter; staggered list entrance (~40ms/item); animated SVG progress ring (`react-native-svg`, already installed).
+- Icons: `MaterialCommunityIcons` (`@expo/vector-icons`) exclusively. No emojis.
+- Touch targets ≥ 44pt; safe-area aware headers and bottom bar (`react-native-safe-area-context`).
+
+## Navigation (expo-router)
+
+```
+app/
+  _layout.tsx            Root stack; fonts + AuthProvider + onboarding gate
+  index.tsx              Redirect → /onboarding | /(auth)/login | /(tabs)
+  onboarding.tsx         3-slide carousel; "Get Started" → login; persisted flag
+  (auth)/
+    _layout.tsx
+    login.tsx
+    signup.tsx
+  (tabs)/
+    _layout.tsx          Custom bottom bar, center FAB
+    index.tsx            Home dashboard
+    plans.tsx            Subscription plans
+    add-car.tsx          Add-vehicle wizard (center FAB target)
+    history.tsx          Service history
+    profile.tsx          Profile
+  cleaning-status.tsx    Stack push (live status detail)
+  rating.tsx             Stack push; param: serviceId
+  complaint.tsx          Stack push
+```
+
+- Tab bar: Home · Plans · [➕ saffron circular FAB, elevated] · History · Profile. White bar, safe-area padded, labels + icons, active = primary.
+- Auth gating stays in root `_layout.tsx` driven by `AuthContext` (pattern already present). Onboarding-seen flag in AsyncStorage; shown only before first login.
+- **Delete:** `app/(dashboard)/` (entire group), `app/modal.tsx`, template leftovers (`hello-wave`, `parallax-scroll-view`, etc. — anything unused after rebuild).
+
+## Data Layer (backend-ready)
+
+### `types/api.ts` — data contracts (single source of truth)
+
+```ts
+User            { id, name, email, phone, avatarInitials, societyId, societyName }
+Vehicle         { id, ownerId, name, registrationNumber, type: 'sedan'|'suv'|'hatchback'|'bike',
+                  societyName, parkingSlot, healthScore, imageUrl? }
+CleaningJob     { id, vehicleId, status: 'waiting'|'cleaning'|'completed',
+                  progress (0-100), cleaner: Cleaner, startTime, estimatedEnd,
+                  services: string[], steps: CleaningStep[] }
+CleaningStep    { label, time, done }
+Cleaner         { id, name, rating, phone }
+SubscriptionPlan{ id, name, pricePerMonthInr, popular, features: string[] }
+UserSubscription{ planId, planName, pricePerMonthInr, active, daysRemaining, features }
+ServiceRecord   { id, vehicleId, dateIso, time, type, status: 'completed'|'missed', rating (0-5), cleanerName }
+ComplaintIssue  { id, label, icon }
+Complaint       { id, issueId, description, vehicleId, createdAtIso, status: 'open'|'resolved' }
+RatingSubmission{ serviceId, stars (1-5), tags: string[], comment? }
+MonthlyStats    { nextCleanTime, nextCleanDay, avgRating, washesThisMonth, missedThisMonth, streakDays }
+ApiResponse<T>  { data: T } | { error: { code: string, message: string } }
+```
+
+### Service contracts — `services/contracts.ts`
+
+```ts
+AuthService          login(email, password) → Session; signup(...); logout(); restoreSession()
+VehicleService       list(); add(input: NewVehicleInput); getSocieties()
+CleaningService      getActiveJob(vehicleId)
+SubscriptionService  getPlans(); getCurrent(); subscribe(planId)
+HistoryService       list(vehicleId?)
+FeedbackService      getComplaintIssues(); submitComplaint(input); submitRating(input)
+StatsService         getMonthlyStats()
+```
+
+All methods return `Promise<ApiResponse<T>>`.
+
+### Mock implementation — `services/mock/`
+
+- Seed data ported from web `lib/mock-data.ts`, Indianized (₹499/₹999/₹1499 plans, MH/DL plates, Indian cleaner names, society names).
+- Simulated latency 300–600ms per call.
+- Mutations (add vehicle, subscribe, rate, complain) persist to AsyncStorage so they survive restarts.
+- Auth mock: any email + password ≥ 6 chars succeeds (parity with web); fake token persisted.
+
+### Wiring — `services/index.ts`
+
+Factory exporting service singletons. `EXPO_PUBLIC_API_MODE=mock|real` selects implementation (defaults to `mock` when unset); only `mock` exists now. Real backend later = implement the same interfaces (axios) + flip flag. UI imports only from `services` and `types/api` — never mock files directly.
+
+`context/AuthContext.tsx` is rewritten in TypeScript around `AuthService` (no more direct axios call to a dead URL).
+
+## Screens (feature parity with web app)
+
+| Screen | Content |
+|---|---|
+| Onboarding | 3 swipeable slides: verified cleaners / live tracking & photos / daily shine plans. Skip + Get Started. Dot indicators. |
+| Login / Signup | Brand header, email + password (show/hide toggle), inline validation on blur, loading state on submit, cross-links. Signup: name, email, phone, password. |
+| Home | Greeting + profile chip; hero card (saffron gradient: vehicle name/plate, live status badge, progress ring, cleaner + ETA → taps to cleaning-status); 4 stat tiles (next clean, avg rating → history, washes this month, streak); recent activity (last 3 records → history). Empty state when no vehicle: "Add your car" CTA → add-car. |
+| Cleaning status | Large animated progress ring (180), status + ETA; cleaner card (initials avatar, rating, call/message buttons — visual only); 5-step timeline (assigned→arrived→cleaning→finishing→completed); photos placeholder card. |
+| Add car (wizard) | 4 steps with progress indicator: type (sedan/SUV/hatchback/bike cards) → details (registration number, optional name) → location (society picker + parking slot) → confirm summary → submit → success → home. Back per step. |
+| Plans | 3 plan cards (₹499 Daily / ₹999 Premium "Most Popular" / ₹1499 Elite), feature lists, current-plan state, subscribe CTA with loading + success feedback. |
+| History | Records grouped by date; type, time, cleaner, status badge (completed/missed), star display; tap completed record → rating screen. Empty state. |
+| Rating | Service summary, 1–5 star picker (large targets), quick tag chips (e.g. "Sparkling clean", "On time"), optional comment, submit → success → back. |
+| Complaint | Issue grid from `ComplaintIssue[]`, description textarea, vehicle context, submit with confirmation → success state. |
+| Profile | Avatar + name/email/phone; my vehicle card; subscription summary (plan, days remaining → plans); menu rows for Help & Support / About (static, non-navigating in this phase); logout (confirm dialog). |
+
+## Error & Empty States
+
+- Every service call renders: loading (skeleton/shimmer blocks, not spinners, for >300ms), error (message + retry button), empty (icon + line + CTA).
+- Form errors inline below fields, on blur. Submit buttons disable + show spinner during async.
+
+## Component Inventory (`components/`)
+
+`Screen` (safe-area + bg wrapper), `AppHeader` (back + title), `Card`, `GradientCard`, `PrimaryButton`/`SecondaryButton`, `StatTile`, `Badge` (status pill), `ProgressRing` (SVG, animated), `StepIndicator` (wizard), `TimelineStep`, `StarRating` (display + input modes), `TextField` (label, error, helper), `SelectCard`, `EmptyState`, `Skeleton`, `ListItemCard`, `PlanCard`, `OnboardingSlide`. Existing dark-theme components (GlassCard, GradientBackground, etc.) are replaced and removed.
+
+## Dependencies
+
+- **Add:** `@expo-google-fonts/plus-jakarta-sans`.
+- **Remove:** `axios` (no real network in UI-only phase; real impl adds it back), `react-native-linear-gradient` (duplicate of expo-linear-gradient), `react-native-vector-icons` (duplicate of @expo/vector-icons).
+- Everything else needed is already installed (reanimated, svg, expo-linear-gradient, expo-blur, async-storage, haptics).
+
+## Verification
+
+No test runner is configured and the deliverable is UI + mocks, so per-task verification is:
+1. `npx tsc --noEmit` clean.
+2. `npx expo lint` clean.
+3. Manual smoke run via `npx expo start` (Expo Go / web): onboarding → signup → add car → home → status → plans → history → rating → complaint → profile → logout.
+
+## Out of Scope
+
+- Real backend, payments, push notifications, maps/GPS tracking, photo upload, i18n/Hindi (future), dark mode (future), landing-page marketing content beyond the 3 onboarding slides.
