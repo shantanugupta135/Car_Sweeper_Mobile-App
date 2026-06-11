@@ -54,21 +54,6 @@ export default function TabLayout() {
         }}
       />
 
-      {/* STATUS */}
-      <Tabs.Screen
-        name="status"
-        options={{
-          title: "Status",
-          tabBarIcon: ({ color, size, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? "progress-clock" : "progress-clock"}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
-      />
-
       {/* ADD CAR (CENTER FLOATING BUTTON) */}
       <Tabs.Screen
         name="add-car"
