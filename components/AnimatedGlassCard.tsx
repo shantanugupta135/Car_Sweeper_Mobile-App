@@ -1,6 +1,6 @@
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, spacing, radius } from "../constants/theme"
+import { legacyColors as colors, spacing, radius } from "../constants/theme"
 import Animated,
 {
 useSharedValue,
