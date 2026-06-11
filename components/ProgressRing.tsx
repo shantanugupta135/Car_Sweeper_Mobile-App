@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors, fonts } from '@/constants/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -31,6 +31,7 @@ export function ProgressRing({
 
   useEffect(() => {
     animated.value = withTiming(progress, { duration: 600 });
+    return () => cancelAnimation(animated);
   }, [progress, animated]);
 
   const animatedProps = useAnimatedProps(() => ({
