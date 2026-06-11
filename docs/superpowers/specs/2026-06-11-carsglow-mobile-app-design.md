@@ -15,6 +15,8 @@ Rebuild the Expo app to deliver feature parity with the Car_Sweeper web app's au
 2. **Theme:** Light & vibrant, Indian mass-market consumer aesthetic (Swiggy/Paytm/Tata Neu energy) — not the web app's dark glassmorphism.
 3. **Brand:** CarsGlow.
 4. **Approach:** Clean rebuild on the existing expo-router skeleton. Delete stale `(dashboard)` route group, `app/modal.tsx`, and the broken axios-based auth service. Rewrite all screens/components for the new design system.
+5. **Audience:** Consumer (car owner) login only. The `User` contract carries a `role` field (`'owner' | 'cleaner' | 'society_admin'`) so future cleaner/society apps don't break auth — but no UI for other roles in this phase.
+6. **Scope additions beyond web parity:** before/after photos gallery, multi-vehicle support, notifications center, pause/vacation mode + reschedule.
 
 ## Design System
 
@@ -76,9 +78,12 @@ app/
     add-car.tsx          Add-vehicle wizard (center FAB target)
     history.tsx          Service history
     profile.tsx          Profile
-  cleaning-status.tsx    Stack push (live status detail)
+  cleaning-status.tsx    Stack push (live status detail); param: vehicleId
   rating.tsx             Stack push; param: serviceId
   complaint.tsx          Stack push
+  photos.tsx             Stack push (before/after gallery); param: serviceId
+  notifications.tsx      Stack push (bell icon in Home header)
+  schedule.tsx           Stack push (pause/vacation + reschedule; from Profile and Home)
 ```
 
 - Tab bar: Home · Plans · [➕ saffron circular FAB, elevated] · History · Profile. White bar, safe-area padded, labels + icons, active = primary.
@@ -90,7 +95,8 @@ app/
 ### `types/api.ts` — data contracts (single source of truth)
 
 ```ts
-User            { id, name, email, phone, avatarInitials, societyId, societyName }
+User            { id, name, email, phone, role: 'owner'|'cleaner'|'society_admin',
+                  avatarInitials, societyId, societyName }
 Vehicle         { id, ownerId, name, registrationNumber, type: 'sedan'|'suv'|'hatchback'|'bike',
                   societyName, parkingSlot, healthScore, imageUrl? }
 CleaningJob     { id, vehicleId, status: 'waiting'|'cleaning'|'completed',
@@ -105,6 +111,10 @@ ComplaintIssue  { id, label, icon }
 Complaint       { id, issueId, description, vehicleId, createdAtIso, status: 'open'|'resolved' }
 RatingSubmission{ serviceId, stars (1-5), tags: string[], comment? }
 MonthlyStats    { nextCleanTime, nextCleanDay, avgRating, washesThisMonth, missedThisMonth, streakDays }
+WashPhotoSet    { id, serviceId, beforeUrl, afterUrl, takenAtIso }
+AppNotification { id, type: 'arrival'|'completed'|'photos'|'billing'|'general',
+                  title, body, createdAtIso, read, serviceId? }
+ScheduleState   { preferredSlot: '6-8 AM'|'8-10 AM'|'4-6 PM', pausedFromIso?, pausedUntilIso?, isPaused }
 ApiResponse<T>  { data: T } | { error: { code: string, message: string } }
 ```
 
@@ -112,12 +122,14 @@ ApiResponse<T>  { data: T } | { error: { code: string, message: string } }
 
 ```ts
 AuthService          login(email, password) → Session; signup(...); logout(); restoreSession()
-VehicleService       list(); add(input: NewVehicleInput); getSocieties()
+VehicleService       list(); add(input: NewVehicleInput); remove(vehicleId); getSocieties()
 CleaningService      getActiveJob(vehicleId)
 SubscriptionService  getPlans(); getCurrent(); subscribe(planId)
-HistoryService       list(vehicleId?)
+HistoryService       list(vehicleId?); getPhotos(serviceId)
 FeedbackService      getComplaintIssues(); submitComplaint(input); submitRating(input)
 StatsService         getMonthlyStats()
+NotificationService  list(); markRead(id); markAllRead(); unreadCount()
+ScheduleService      get(); pause(fromIso, untilIso); resume(); setPreferredSlot(slot)
 ```
 
 All methods return `Promise<ApiResponse<T>>`.
@@ -141,14 +153,17 @@ Factory exporting service singletons. `EXPO_PUBLIC_API_MODE=mock|real` selects i
 |---|---|
 | Onboarding | 3 swipeable slides: verified cleaners / live tracking & photos / daily shine plans. Skip + Get Started. Dot indicators. |
 | Login / Signup | Brand header, email + password (show/hide toggle), inline validation on blur, loading state on submit, cross-links. Signup: name, email, phone, password. |
-| Home | Greeting + profile chip; hero card (saffron gradient: vehicle name/plate, live status badge, progress ring, cleaner + ETA → taps to cleaning-status); 4 stat tiles (next clean, avg rating → history, washes this month, streak); recent activity (last 3 records → history). Empty state when no vehicle: "Add your car" CTA → add-car. |
-| Cleaning status | Large animated progress ring (180), status + ETA; cleaner card (initials avatar, rating, call/message buttons — visual only); 5-step timeline (assigned→arrived→cleaning→finishing→completed); photos placeholder card. |
-| Add car (wizard) | 4 steps with progress indicator: type (sedan/SUV/hatchback/bike cards) → details (registration number, optional name) → location (society picker + parking slot) → confirm summary → submit → success → home. Back per step. |
+| Home | Greeting + notification bell (unread badge) + profile chip; vehicle switcher chips when user has 2+ vehicles; hero card for selected vehicle (saffron gradient: name/plate, live status badge, progress ring, cleaner + ETA → taps to cleaning-status); paused banner (→ schedule) when vacation mode on; 4 stat tiles (next clean, avg rating → history, washes this month, streak); recent activity (last 3 records → history). Empty state when no vehicle: "Add your car" CTA → add-car. |
+| Cleaning status | Large animated progress ring (180), status + ETA; cleaner card (initials avatar, rating, call/message buttons — visual only); 5-step timeline (assigned→arrived→cleaning→finishing→completed); before/after photos card → photos screen once job completed. |
+| Add car (wizard) | 4 steps with progress indicator: type (sedan/SUV/hatchback/bike cards) → details (registration number, optional name) → location (society picker + parking slot) → confirm summary → submit → success → home. Back per step. Re-enterable any time to add more vehicles. |
+| Photos | Before/after gallery for a service: side-by-side pairs with date/type header, full-width tap-to-zoom view. Mock images bundled in assets. |
+| Notifications | Reverse-chron list (arrival, completed, photos-ready, billing), unread dot + bold title, tap → relevant screen (status/photos/plans), mark-all-read. Empty state. |
+| Schedule | Preferred time-slot picker (6–8 AM / 8–10 AM / 4–6 PM); pause/vacation mode: date-range pick (from/until), active-pause banner with resume button; confirmation dialogs on pause/resume. |
 | Plans | 3 plan cards (₹499 Daily / ₹999 Premium "Most Popular" / ₹1499 Elite), feature lists, current-plan state, subscribe CTA with loading + success feedback. |
-| History | Records grouped by date; type, time, cleaner, status badge (completed/missed), star display; tap completed record → rating screen. Empty state. |
+| History | Records grouped by date; vehicle filter when 2+ vehicles; type, time, cleaner, status badge (completed/missed), star display; per-record actions: rate (if unrated) → rating screen, view photos → photos screen. Empty state. |
 | Rating | Service summary, 1–5 star picker (large targets), quick tag chips (e.g. "Sparkling clean", "On time"), optional comment, submit → success → back. |
 | Complaint | Issue grid from `ComplaintIssue[]`, description textarea, vehicle context, submit with confirmation → success state. |
-| Profile | Avatar + name/email/phone; my vehicle card; subscription summary (plan, days remaining → plans); menu rows for Help & Support / About (static, non-navigating in this phase); logout (confirm dialog). |
+| Profile | Avatar + name/email/phone; my vehicles list (cards, + add → add-car, remove with confirm); subscription summary (plan, days remaining → plans); Schedule & Pause row → schedule; menu rows for Help & Support / About (static, non-navigating in this phase); logout (confirm dialog). |
 
 ## Error & Empty States
 
@@ -157,7 +172,7 @@ Factory exporting service singletons. `EXPO_PUBLIC_API_MODE=mock|real` selects i
 
 ## Component Inventory (`components/`)
 
-`Screen` (safe-area + bg wrapper), `AppHeader` (back + title), `Card`, `GradientCard`, `PrimaryButton`/`SecondaryButton`, `StatTile`, `Badge` (status pill), `ProgressRing` (SVG, animated), `StepIndicator` (wizard), `TimelineStep`, `StarRating` (display + input modes), `TextField` (label, error, helper), `SelectCard`, `EmptyState`, `Skeleton`, `ListItemCard`, `PlanCard`, `OnboardingSlide`. Existing dark-theme components (GlassCard, GradientBackground, etc.) are replaced and removed.
+`Screen` (safe-area + bg wrapper), `AppHeader` (back + title), `Card`, `GradientCard`, `PrimaryButton`/`SecondaryButton`, `StatTile`, `Badge` (status pill), `ProgressRing` (SVG, animated), `StepIndicator` (wizard), `TimelineStep`, `StarRating` (display + input modes), `TextField` (label, error, helper), `SelectCard`, `EmptyState`, `Skeleton`, `ListItemCard`, `PlanCard`, `OnboardingSlide`, `VehicleSwitcher` (chips), `PhotoComparePair` (before/after), `NotificationRow`, `SlotPicker`, `NotificationBell` (header icon + unread badge). Existing dark-theme components (GlassCard, GradientBackground, etc.) are replaced and removed.
 
 ## Dependencies
 
@@ -170,8 +185,16 @@ Factory exporting service singletons. `EXPO_PUBLIC_API_MODE=mock|real` selects i
 No test runner is configured and the deliverable is UI + mocks, so per-task verification is:
 1. `npx tsc --noEmit` clean.
 2. `npx expo lint` clean.
-3. Manual smoke run via `npx expo start` (Expo Go / web): onboarding → signup → add car → home → status → plans → history → rating → complaint → profile → logout.
+3. Manual smoke run via `npx expo start` (Expo Go / web): onboarding → signup → add car → home (switch vehicle, bell) → status → photos → notifications → plans → history → rating → complaint → schedule (pause/resume) → profile → logout.
 
-## Out of Scope
+## Out of Scope (Phase 2 candidates)
 
-- Real backend, payments, push notifications, maps/GPS tracking, photo upload, i18n/Hindi (future), dark mode (future), landing-page marketing content beyond the 3 onboarding slides.
+- Real backend; real push notifications (notifications screen is mock-fed); real photo capture/upload (gallery uses bundled mock images); maps/GPS tracking.
+- Payments & billing history (mock invoices, UPI/card methods).
+- Refer & earn (referral codes, credits).
+- Add-on services booking (one-time deep clean, ceramic coating).
+- Streak rewards/gamification beyond the streak stat tile.
+- Help & FAQ content screens (Profile rows stay static).
+- i18n/Hindi, dark mode, tablet layouts.
+- Cleaner and society-admin experiences (the `role` field in `User` reserves space for them).
+- Landing-page marketing content beyond the 3 onboarding slides.
