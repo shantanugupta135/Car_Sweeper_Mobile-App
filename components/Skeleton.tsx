@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, type DimensionValue } from 'react-native';
-import { radius } from '@/constants/theme';
+import { Animated, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { colors, radius } from '@/constants/theme';
 
 interface SkeletonProps {
   height: number;
   width?: DimensionValue;
   round?: number;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Skeleton({ height, width = '100%', round = radius.md, style }: SkeletonProps) {
@@ -25,7 +25,7 @@ export function Skeleton({ height, width = '100%', round = radius.md, style }: S
 
   return (
     <Animated.View
-      style={[{ height, width, borderRadius: round, backgroundColor: '#FDE8D7', opacity, marginBottom: 12 }, style]}
+      style={[{ height, width, borderRadius: round, backgroundColor: colors.primarySoft, opacity, marginBottom: 12 }, style]}
     />
   );
 }
