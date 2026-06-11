@@ -34,16 +34,20 @@ export interface MockDb {
   schedule: ScheduleState;
 }
 
+function deepClone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 function freshDb(): MockDb {
   return {
-    vehicles: [...seedVehicles],
-    job: { ...seedJob },
-    subscription: { ...seedSubscription },
-    history: [...seedHistory],
-    photoSets: [...seedPhotoSets],
+    vehicles: deepClone(seedVehicles),
+    job: deepClone(seedJob),
+    subscription: deepClone(seedSubscription),
+    history: deepClone(seedHistory),
+    photoSets: deepClone(seedPhotoSets),
     complaints: [],
-    notifications: [...seedNotifications],
-    schedule: { ...seedSchedule },
+    notifications: deepClone(seedNotifications),
+    schedule: deepClone(seedSchedule),
   };
 }
 

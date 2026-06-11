@@ -22,6 +22,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 function initialsOf(name: string): string {
   return name
     .split(' ')
+    .filter(Boolean)
     .map((p) => p[0])
     .join('')
     .slice(0, 2)
@@ -35,8 +36,10 @@ export const mockAuthService: AuthService = {
     if (password.length < 6) return fail('weak_password', 'Password must be at least 6 characters.');
     const user: User = { ...seedUser, email };
     const session: Session = { token: `mock-${Date.now()}`, user };
-    await AsyncStorage.setItem(TOKEN_KEY, session.token);
-    await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
+    await AsyncStorage.multiSet([
+      [TOKEN_KEY, session.token],
+      [USER_KEY, JSON.stringify(user)],
+    ]);
     return ok(session);
   },
   async signup(input) {
@@ -54,12 +57,18 @@ export const mockAuthService: AuthService = {
       avatarInitials: initialsOf(input.name),
     };
     const session: Session = { token: `mock-${Date.now()}`, user };
-    await AsyncStorage.setItem(TOKEN_KEY, session.token);
-    await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
+    await AsyncStorage.multiSet([
+      [TOKEN_KEY, session.token],
+      [USER_KEY, JSON.stringify(user)],
+    ]);
     return ok(session);
   },
   async logout() {
-    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+    try {
+      await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+    } catch {
+      // best-effort: session state is cleared by the caller regardless
+    }
   },
   async restoreSession() {
     const [token, rawUser] = await Promise.all([
