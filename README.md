@@ -1,50 +1,66 @@
-# Welcome to your Expo app 👋
+# CarsGlow
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Daily doorstep car-cleaning subscription app for Indian apartment-society car owners. React Native (Expo 54) mobile app, currently **UI-only with a typed mock data layer** that a real backend can drop into without touching screen code.
 
 ## Get started
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Then press `w` (web), `a` (Android emulator), `i` (iOS simulator), or scan the QR with **Expo Go**.
 
-## Learn more
+**Login:** any email + a password of 6+ characters succeeds (mock auth). On first launch you'll see a 3-slide onboarding carousel before login.
 
-To learn more about developing your project with Expo, look at the following resources:
+## What's here
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Area | Screens |
+|---|---|
+| Onboarding & auth | onboarding carousel, login, signup |
+| Tabs | Home dashboard, Plans, Add-vehicle wizard (center FAB), History, Profile |
+| Pushed screens | Cleaning status (live), Rating, Complaint, Before/after Photos, Notifications, Schedule & Pause |
 
-## Join the community
+Features beyond a basic dashboard: live cleaning progress ring, multi-vehicle support with a switcher, before/after wash photos, a notifications center, and vacation-mode pause/reschedule.
 
-Join our community of developers creating universal apps.
+## Architecture
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+**Two-tier file-based routing (expo-router)** — see `app/_layout.tsx`. Auth state gates the route tree: unauthenticated users get `onboarding` + `(auth)`; authenticated users get `(tabs)` + the detail stack. `app/index.tsx` is the cold-start redirect gate (onboarded flag + session).
+
+**Backend-ready data layer** — this is the important part:
+
+```
+types/api.ts          Data contracts (the single source of truth for shapes)
+services/contracts.ts  Service interfaces (AuthService, VehicleService, …)
+services/index.ts      Factory — selects implementation via EXPO_PUBLIC_API_MODE
+services/mock/         Mock implementation: seed data + AsyncStorage + simulated latency
+hooks/useApi.ts        Generic { data, loading, error, refetch } fetch hook
+```
+
+UI code imports **only** from `@/services` and `@/types/api` — never from `services/mock/*`. Every service method returns `Promise<ApiResult<T>>` (a `{ data }` | `{ error }` discriminated union).
+
+### Swapping in a real backend
+
+1. Implement the interfaces in `services/contracts.ts` with an HTTP client (e.g. a `services/http/` folder).
+2. Wire them into `services/index.ts` under the `mode === 'real'` branch.
+3. Set `EXPO_PUBLIC_API_MODE=real` (defaults to `mock` when unset).
+
+No screen or component changes required — the contract is the seam. The `User` type also carries a `role` field (`owner | cleaner | society_admin`) reserved for future cleaner/society-admin apps; only `owner` logs in today.
+
+## Design system
+
+Light & vibrant "Saffron & Trust" palette (saffron `#EA580C` primary, trust-blue accent, warm cream background) in `constants/theme.ts` — all colors, fonts, radii, shadows, and status/tone metadata live there; screens use no hardcoded hex. Typography is Plus Jakarta Sans; icons are MaterialCommunityIcons only.
+
+## Verification
+
+No automated test runner (UI + mocks). The checks used:
+
+```bash
+npx tsc --noEmit          # type-check — must be clean
+npx expo lint             # lint — must be clean
+npx expo export --platform web   # bundles every route; catches runtime/import errors
+```
+
+## Out of scope (Phase 2)
+
+Real backend, payments/billing, refer & earn, add-on service booking, push notifications, GPS tracking, real photo upload, Hindi/i18n, dark mode, and the cleaner/society-admin experiences. See `docs/superpowers/specs/` for the full design spec and `docs/superpowers/plans/` for the implementation plan.
