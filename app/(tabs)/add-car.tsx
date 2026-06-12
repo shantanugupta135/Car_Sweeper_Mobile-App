@@ -1,377 +1,224 @@
-import { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import { BlurView } from "expo-blur";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Screen } from '@/components/Screen';
+import { AppHeader } from '@/components/AppHeader';
+import { Card } from '@/components/Card';
+import { StepIndicator } from '@/components/StepIndicator';
+import { SelectCard } from '@/components/SelectCard';
+import { TextField } from '@/components/TextField';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { SecondaryButton } from '@/components/SecondaryButton';
+import { EmptyState } from '@/components/EmptyState';
+import { useApi } from '@/hooks/useApi';
+import { vehicleService } from '@/services';
+import { colors, fonts } from '@/constants/theme';
+import type { VehicleType } from '@/types/api';
 
-const API_URL = "https://jsonplaceholder.typicode.com/posts";
+const STEPS = ['Type', 'Details', 'Location', 'Confirm'];
 
-export default function AddCarScreen() {
+const VEHICLE_TYPES: { id: VehicleType; label: string; icon: 'car-side' | 'car-estate' | 'car-hatchback' | 'motorbike' }[] = [
+  { id: 'sedan', label: 'Sedan', icon: 'car-side' },
+  { id: 'suv', label: 'SUV', icon: 'car-estate' },
+  { id: 'hatchback', label: 'Hatchback', icon: 'car-hatchback' },
+  { id: 'bike', label: 'Bike', icon: 'motorbike' },
+];
+
+export default function AddCar() {
+  const router = useRouter();
+  const societies = useApi(() => vehicleService.getSocieties());
+
   const [step, setStep] = useState(0);
-
-  const [selectedType, setSelectedType] = useState("");
-  const [carNumber, setCarNumber] = useState("");
-  const [carName, setCarName] = useState("");
-  const [society, setSociety] = useState("");
-  const [parking, setParking] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const vehicleTypes = [
-    { id: "sedan", label: "Sedan", icon: "car" },
-    { id: "suv", label: "SUV", icon: "car-estate" },
-    { id: "hatch", label: "Hatch", icon: "car-hatchback" },
-    { id: "bike", label: "Bike", icon: "motorbike" },
-  ];
+  const [type, setType] = useState<VehicleType | null>(null);
+  const [registration, setRegistration] = useState('');
+  const [name, setName] = useState('');
+  const [society, setSociety] = useState<string | null>(null);
+  const [slot, setSlot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
 
   const canNext =
-    (step === 0 && selectedType) ||
-    (step === 1 && carNumber.length > 4) ||
-    (step === 2 && society && parking) ||
+    (step === 0 && type !== null) ||
+    (step === 1 && registration.trim().length >= 4) ||
+    (step === 2 && society !== null && slot.trim().length > 0) ||
     step === 3;
 
-  const submitVehicle = async () => {
-    try {
-      setLoading(true);
+  const reset = () => {
+    setStep(0);
+    setType(null);
+    setRegistration('');
+    setName('');
+    setSociety(null);
+    setSlot('');
+    setDone(false);
+    setSubmitError(null);
+  };
 
-      const payload = {
-        vehicleType: selectedType,
-        carNumber,
-        carName,
-        society,
-        parking,
-      };
-
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      await res.json();
-
-      Alert.alert("Success", "Vehicle Added Successfully");
-      router.replace("/(tabs)");
-    } catch {
-      Alert.alert("Error", "Something went wrong");
-    } finally {
-      setLoading(false);
+  const submit = async () => {
+    if (!type || !society) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    const res = await vehicleService.add({
+      type,
+      registrationNumber: registration,
+      name: name || undefined,
+      societyName: society,
+      parkingSlot: slot,
+    });
+    setSubmitting(false);
+    if (res.error) {
+      setSubmitError(res.error.message);
+    } else {
+      setDone(true);
     }
   };
 
   const next = () => {
-    if (step === 3) submitVehicle();
-    else setStep(step + 1);
+    if (step < 3) setStep(step + 1);
+    else submit();
   };
 
+  if (done) {
+    return (
+      <Screen tabBarClearance>
+        <EmptyState
+          icon="check-circle"
+          title="Vehicle added!"
+          message="Your vehicle is registered. Pick a plan to start daily cleaning."
+          actionLabel="Go to Home"
+          onAction={() => {
+            reset();
+            router.replace('/(tabs)');
+          }}
+        />
+      </Screen>
+    );
+  }
+
   return (
-    <LinearGradient colors={["#020617", "#031525"]} style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={{ flex: 1 }}
-        >
-          <ScrollView contentContainerStyle={styles.container}>
-            
-            {/* HEADER */}
-            <View style={styles.header}>
-              <TouchableOpacity
-                style={styles.backBtn}
-                onPress={() =>
-                  step > 0 ? setStep(step - 1) : router.back()
-                }
-              >
-                <MaterialCommunityIcons
-                  name="arrow-left"
-                  size={22}
-                  color="#fff"
-                />
-              </TouchableOpacity>
+    <Screen tabBarClearance>
+      {/* Header back arrow only on step 0 (pops the tab); steps 1-3 use the explicit Back button below */}
+      <AppHeader title="Add Vehicle" backable={step === 0} />
+      <StepIndicator steps={STEPS} current={step} />
 
-              <Text style={styles.title}>Add Vehicle</Text>
-            </View>
-
-            {/* STEP INDICATOR */}
-            <View style={styles.stepRow}>
-              {[0, 1, 2, 3].map((i) => (
-                <View key={i} style={styles.stepWrapper}>
-                  <View
-                    style={[
-                      styles.stepCircle,
-                      step >= i && styles.stepActive,
-                    ]}
-                  >
-                    <Text style={styles.stepText}>{i + 1}</Text>
-                  </View>
-                  {i < 3 && <View style={styles.stepLine} />}
-                </View>
+      <View style={styles.body}>
+        {step === 0 && (
+          <>
+            <Text style={styles.prompt}>What type of vehicle is it?</Text>
+            <View style={styles.typeGrid}>
+              {VEHICLE_TYPES.map((t) => (
+                <SelectCard key={t.id} icon={t.icon} label={t.label} selected={type === t.id} onPress={() => setType(t.id)} />
               ))}
             </View>
+          </>
+        )}
 
-            {/* STEP 0 */}
-            {step === 0 && (
-              <>
-                <Text style={styles.subText}>Select vehicle type</Text>
+        {step === 1 && (
+          <>
+            <Text style={styles.prompt}>Vehicle details</Text>
+            <TextField
+              label="Registration Number"
+              value={registration}
+              onChangeText={(v) => setRegistration(v.toUpperCase())}
+              placeholder="MH 02 AB 1234"
+              autoCapitalize="characters"
+              helper="As printed on your number plate"
+            />
+            <TextField
+              label="Vehicle Name (optional)"
+              value={name}
+              onChangeText={setName}
+              placeholder="My BMW 5 Series"
+            />
+          </>
+        )}
 
-                <View style={styles.grid}>
-                  {vehicleTypes.map((item) => (
-                    <TouchableOpacity
-                      key={item.id}
-                      onPress={() => setSelectedType(item.id)}
-                      style={{ width: "48%" }}
-                    >
-                      <BlurView
-                        intensity={40}
-                        tint="dark"
-                        style={[
-                          styles.card,
-                          selectedType === item.id && styles.selectedCard,
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name={item.icon}
-                          size={40}
-                          color={
-                            selectedType === item.id
-                              ? "#22d3ee"
-                              : "#94a3b8"
-                          }
-                        />
+        {step === 2 && (
+          <>
+            <Text style={styles.prompt}>Where is it parked?</Text>
+            <Text style={styles.fieldLabel}>Society</Text>
+            <View style={styles.societyList}>
+              {(societies.data ?? []).map((s) => (
+                <Card
+                  key={s}
+                  onPress={() => setSociety(s)}
+                  style={[styles.societyRow, society === s ? styles.societySelected : null]}
+                  accessibilityLabel={`Society ${s}`}
+                >
+                  <MaterialCommunityIcons
+                    name={society === s ? 'radiobox-marked' : 'radiobox-blank'}
+                    size={20}
+                    color={society === s ? colors.primary : colors.textMuted}
+                  />
+                  <Text style={[styles.societyText, society === s ? styles.societyTextSelected : null]}>{s}</Text>
+                </Card>
+              ))}
+            </View>
+            <TextField
+              label="Parking Slot"
+              value={slot}
+              onChangeText={(v) => setSlot(v.toUpperCase())}
+              placeholder="B2-045"
+              autoCapitalize="characters"
+            />
+          </>
+        )}
 
-                        <Text
-                          style={[
-                            styles.cardText,
-                            selectedType === item.id && {
-                              color: "#22d3ee",
-                            },
-                          ]}
-                        >
-                          {item.label}
-                        </Text>
-                      </BlurView>
-                    </TouchableOpacity>
-                  ))}
+        {step === 3 && (
+          <>
+            <Text style={styles.prompt}>Confirm details</Text>
+            <Card style={styles.summary}>
+              {[
+                ['Type', VEHICLE_TYPES.find((t) => t.id === type)?.label ?? ''],
+                ['Registration', registration],
+                ['Name', name || '—'],
+                ['Society', society ?? ''],
+                ['Parking Slot', slot],
+              ].map(([k, v]) => (
+                <View key={k} style={styles.summaryRow}>
+                  <Text style={styles.summaryKey}>{k}</Text>
+                  <Text style={styles.summaryValue}>{v}</Text>
                 </View>
-              </>
-            )}
+              ))}
+            </Card>
+            {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
+          </>
+        )}
+      </View>
 
-            {/* STEP 1 */}
-            {step === 1 && (
-              <>
-                <Text style={styles.subText}>Enter vehicle details</Text>
-
-                <BlurView intensity={40} tint="dark" style={styles.glass}>
-                  <Text style={styles.label}>REGISTRATION NUMBER</Text>
-                  <TextInput
-                    value={carNumber}
-                    onChangeText={(v) =>
-                      setCarNumber(v.toUpperCase())
-                    }
-                    placeholder="MH 02 AB 1234"
-                    placeholderTextColor="#64748b"
-                    style={styles.input}
-                  />
-
-                  <Text style={styles.label}>VEHICLE NAME</Text>
-                  <TextInput
-                    value={carName}
-                    onChangeText={setCarName}
-                    placeholder="My BMW 5 Series"
-                    placeholderTextColor="#64748b"
-                    style={styles.input}
-                  />
-                </BlurView>
-              </>
-            )}
-
-            {/* STEP 2 */}
-            {step === 2 && (
-              <>
-                <Text style={styles.subText}>Parking Details</Text>
-
-                <TextInput
-                  placeholder="Society"
-                  placeholderTextColor="#64748b"
-                  style={styles.input}
-                  value={society}
-                  onChangeText={setSociety}
-                />
-
-                <TextInput
-                  placeholder="Parking Slot"
-                  placeholderTextColor="#64748b"
-                  style={styles.input}
-                  value={parking}
-                  onChangeText={setParking}
-                />
-              </>
-            )}
-
-            {/* STEP 3 */}
-            {step === 3 && (
-              <View style={styles.center}>
-                <MaterialCommunityIcons
-                  name="check-circle"
-                  size={80}
-                  color="#22d3ee"
-                />
-                <Text style={styles.doneTitle}>Confirm Details</Text>
-
-                <BlurView intensity={40} tint="dark" style={styles.glass}>
-                  <Text style={styles.summary}>Type: {selectedType}</Text>
-                  <Text style={styles.summary}>Number: {carNumber}</Text>
-                  <Text style={styles.summary}>Name: {carName}</Text>
-                  <Text style={styles.summary}>Society: {society}</Text>
-                  <Text style={styles.summary}>Parking: {parking}</Text>
-                </BlurView>
-              </View>
-            )}
-
-            {/* BUTTON */}
-            <TouchableOpacity
-              disabled={!canNext || loading}
-              onPress={next}
-              style={[styles.btn, (!canNext || loading) && { opacity: 0.5 }]}
-            >
-              <LinearGradient
-                colors={["#22d3ee", "#06b6d4"]}
-                style={styles.btnInner}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#000" />
-                ) : (
-                  <Text style={styles.btnText}>
-                    {step === 3 ? "Submit" : "Continue"}
-                  </Text>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+      <View style={styles.actions}>
+        {step > 0 && <SecondaryButton title="Back" onPress={() => setStep(step - 1)} icon="arrow-left" />}
+        <View style={styles.nextWrap}>
+          <PrimaryButton
+            title={step === 3 ? 'Add Vehicle' : 'Continue'}
+            onPress={next}
+            disabled={!canNext}
+            loading={submitting}
+            icon={step === 3 ? 'check' : 'arrow-right'}
+          />
+        </View>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingBottom: 120 },
-
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
-
-  backBtn: {
-    height: 40,
-    width: 40,
-    borderRadius: 20,
-    backgroundColor: "#1e293b",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  title: { color: "#fff", fontSize: 18, fontWeight: "bold" },
-
-  subText: {
-    color: "#94a3b8",
-    textAlign: "center",
-    marginTop: 20,
-  },
-
-  stepRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 20,
-  },
-
-  stepWrapper: { flexDirection: "row", alignItems: "center" },
-
-  stepCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#1e293b",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  stepActive: { backgroundColor: "#22d3ee" },
-
-  stepText: { color: "#fff", fontSize: 12 },
-
-  stepLine: {
-    width: 30,
-    height: 2,
-    backgroundColor: "#334155",
-  },
-
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    marginTop: 20,
-  },
-
-  card: {
-    height: 130,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-  },
-
-  selectedCard: {
-    borderColor: "#22d3ee",
-    shadowColor: "#22d3ee",
-    shadowOpacity: 0.6,
-    shadowRadius: 10,
-    elevation: 10,
-  },
-
-  cardText: { color: "#fff", marginTop: 10 },
-
-  glass: {
-    padding: 16,
-    borderRadius: 20,
-    marginTop: 16,
-    overflow: "hidden",
-  },
-
-  label: {
-    fontSize: 11,
-    color: "#94a3b8",
-    marginTop: 10,
-  },
-
-  input: {
-    backgroundColor: "#1e293b",
-    padding: 14,
-    borderRadius: 12,
-    color: "#fff",
-    marginTop: 8,
-  },
-
-  center: { alignItems: "center", marginTop: 40 },
-
-  doneTitle: { color: "#fff", fontSize: 18, marginTop: 10 },
-
-  summary: { color: "#94a3b8", marginBottom: 6 },
-
-  btn: { marginTop: 30, borderRadius: 14, overflow: "hidden" },
-
-  btnInner: { padding: 16, alignItems: "center" },
-
-  btnText: { color: "#000", fontWeight: "bold" },
+  body: { marginTop: 24, marginBottom: 24 },
+  prompt: { fontFamily: fonts.bold, fontSize: 16, color: colors.text, textAlign: 'center', marginBottom: 16 },
+  typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  fieldLabel: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text, marginBottom: 8 },
+  societyList: { gap: 8, marginBottom: 16 },
+  societyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
+  societySelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  societyText: { fontFamily: fonts.regular, fontSize: 14, color: colors.text },
+  societyTextSelected: { fontFamily: fonts.semiBold, color: colors.primary },
+  summary: { gap: 12 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  summaryKey: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted },
+  summaryValue: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
+  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.danger, marginTop: 12, textAlign: 'center' },
+  actions: { flexDirection: 'row', gap: 12 },
+  nextWrap: { flex: 1 },
 });

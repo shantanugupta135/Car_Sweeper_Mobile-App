@@ -1,377 +1,187 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-
-import GradientBackground from "../../components/GradientBackground";
-import GlassView from "../../components/GlassView";
-
-const userCar = {
-  name: "BMW 5 Series",
-  number: "MH 02 AB 1234",
-  parkingSlot: "B2-045",
-};
-
-const subscriptionPlan = {
-  name: "Premium Shield",
-};
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Screen } from '@/components/Screen';
+import { AppHeader } from '@/components/AppHeader';
+import { Card } from '@/components/Card';
+import { Badge } from '@/components/Badge';
+import { SecondaryButton } from '@/components/SecondaryButton';
+import { useApi } from '@/hooks/useApi';
+import { useAuth } from '@/context/AuthContext';
+import { subscriptionService, vehicleService } from '@/services';
+import { typeIcons } from '@/components/VehicleSwitcher';
+import { colors, fonts, radius } from '@/constants/theme';
 
 export default function Profile() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const vehicles = useApi(() => vehicleService.list());
+  const subscription = useApi(() => subscriptionService.getCurrent());
 
-  const menuSections = [
-    {
-      title: "VEHICLE",
-      items: [
-        {
-          icon: "car-outline",
-          label: "My Vehicles",
-          value: "1 vehicle",
-          route: "/add-car",
+  useFocusEffect(
+    useCallback(() => {
+      vehicles.refetch();
+      subscription.refetch();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
+
+  const removeVehicle = (vehicleId: string, name: string) => {
+    Alert.alert('Remove vehicle?', `${name} will be removed from your garage.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          await vehicleService.remove(vehicleId);
+          vehicles.refetch();
         },
-        {
-          icon: "flash-outline",
-          label: "Subscription",
-          value: subscriptionPlan.name,
-          route: "/subscription",
-        },
-      ],
-    },
-    {
-      title: "ACCOUNT",
-      items: [
-        {
-          icon: "card-outline",
-          label: "Payment Methods",
-          value: "Visa ****4829",
-          route: "/payments",
-        },
-        {
-          icon: "notifications-outline",
-          label: "Notifications",
-          value: "Enabled",
-          route: "/notifications",
-        },
-        {
-          icon: "shield-outline",
-          label: "Complaints",
-          value: "",
-          route: "/complaint",
-        },
-      ],
-    },
-    {
-      title: "SUPPORT",
-      items: [
-        {
-          icon: "help-circle-outline",
-          label: "Help Center",
-          value: "",
-          route: "/help",
-        },
-        {
-          icon: "log-out-outline",
-          label: "Sign Out",
-          value: "",
-          route: "/login",
-        },
-      ],
-    },
-  ];
+      },
+    ]);
+  };
+
+  const confirmLogout = () => {
+    Alert.alert('Log out?', 'You can log back in any time.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log Out', style: 'destructive', onPress: () => logout() },
+    ]);
+  };
 
   return (
+    <Screen tabBarClearance>
+      <AppHeader title="Profile" backable={false} />
 
-    <GradientBackground>
+      {/* Identity card */}
+      <Card style={styles.identity}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{user?.avatarInitials ?? '?'}</Text>
+        </View>
+        <View style={styles.identityBody}>
+          <Text style={styles.name}>{user?.name}</Text>
+          <Text style={styles.detail}>{user?.email}</Text>
+          <Text style={styles.detail}>{user?.phone}</Text>
+        </View>
+      </Card>
 
-      <SafeAreaView style={{ flex: 1 }}>
+      {/* Subscription summary */}
+      <Text style={styles.sectionTitle}>Subscription</Text>
+      <Card onPress={() => router.push('/(tabs)/plans')} accessibilityLabel="View subscription plans" style={styles.subCard}>
+        {subscription.data ? (
+          <>
+            <MaterialCommunityIcons name="shield-star" size={24} color={colors.primary} />
+            <View style={styles.subBody}>
+              <Text style={styles.subName}>{subscription.data.planName}</Text>
+              <Text style={styles.detail}>
+                ₹{subscription.data.pricePerMonthInr}/month · {subscription.data.daysRemaining} days left
+              </Text>
+            </View>
+            <Badge label="Active" tone="success" icon="check" />
+          </>
+        ) : (
+          <>
+            <MaterialCommunityIcons name="shield-off-outline" size={24} color={colors.textMuted} />
+            <View style={styles.subBody}>
+              <Text style={styles.subName}>No active plan</Text>
+              <Text style={styles.detail}>Choose a plan to start daily cleaning</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
+          </>
+        )}
+      </Card>
 
-        <ScrollView contentContainerStyle={styles.container}>
-
-          {/* HEADER */}
-
-          <View style={styles.header}>
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => router.back()}
-            >
-              <Ionicons name="arrow-back" size={20} color="#fff" />
-            </TouchableOpacity>
-
-            <Text style={styles.headerTitle}>
-              Profile
-            </Text>
-
+      {/* Vehicles */}
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionTitle}>My Vehicles</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Add vehicle" onPress={() => router.push('/(tabs)/add-car')} hitSlop={8}>
+          <Text style={styles.sectionLink}>+ Add</Text>
+        </Pressable>
+      </View>
+      {(vehicles.data ?? []).map((v) => (
+        <Card key={v.id} style={styles.vehicleRow}>
+          <View style={styles.vehicleIcon}>
+            <MaterialCommunityIcons name={typeIcons[v.type]} size={22} color={colors.accent} />
           </View>
+          <View style={styles.vehicleBody}>
+            <Text style={styles.vehicleName}>{v.name}</Text>
+            <Text style={styles.detail}>
+              {v.registrationNumber} · {v.societyName} · {v.parkingSlot}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${v.name}`}
+            onPress={() => removeVehicle(v.id, v.name)}
+            hitSlop={8}
+          >
+            <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.danger} />
+          </Pressable>
+        </Card>
+      ))}
 
+      {/* Menu */}
+      <Text style={styles.sectionTitle}>Settings</Text>
+      <Card onPress={() => router.push('/schedule')} accessibilityLabel="Schedule and pause" style={styles.menuRow}>
+        <MaterialCommunityIcons name="calendar-clock" size={22} color={colors.accent} />
+        <Text style={styles.menuText}>Schedule & Pause</Text>
+        <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
+      </Card>
+      <Card onPress={() => router.push('/complaint')} accessibilityLabel="Report an issue" style={styles.menuRow}>
+        <MaterialCommunityIcons name="shield-alert-outline" size={22} color={colors.warning} />
+        <Text style={styles.menuText}>Report an Issue</Text>
+        <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
+      </Card>
+      <Card style={styles.menuRow}>
+        <MaterialCommunityIcons name="help-circle-outline" size={22} color={colors.textMuted} />
+        <Text style={styles.menuText}>Help & Support</Text>
+        <Text style={styles.soon}>Coming soon</Text>
+      </Card>
+      <Card style={styles.menuRow}>
+        <MaterialCommunityIcons name="information-outline" size={22} color={colors.textMuted} />
+        <Text style={styles.menuText}>About CarsGlow</Text>
+        <Text style={styles.soon}>v1.0.0</Text>
+      </Card>
 
-          {/* USER CARD */}
-
-          <GlassView>
-
-            <View style={styles.userRow}>
-
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>AK</Text>
-              </View>
-
-              <View style={{ flex: 1 }}>
-                <Text style={styles.userName}>
-                  Arjun Kapoor
-                </Text>
-
-                <Text style={styles.userPhone}>
-                  +91 98765 43210
-                </Text>
-              </View>
-
-              <View style={styles.premiumBadge}>
-                <Text style={styles.premiumText}>
-                  PREMIUM
-                </Text>
-              </View>
-
-            </View>
-
-          </GlassView>
-
-
-          {/* VEHICLE CARD */}
-
-          <GlassView style={{ marginTop: 14 }}>
-
-            <View style={styles.vehicleRow}>
-
-              <View style={styles.carIconBox}>
-                <Ionicons name="car-outline" size={22} color="#06b6d4" />
-              </View>
-
-              <View style={{ flex: 1 }}>
-                <Text style={styles.carName}>
-                  {userCar.name}
-                </Text>
-
-                <Text style={styles.carNumber}>
-                  {userCar.number}
-                </Text>
-              </View>
-
-              <Text style={styles.slotText}>
-                {userCar.parkingSlot}
-              </Text>
-
-            </View>
-
-          </GlassView>
-
-
-          {/* MENU SECTIONS */}
-
-          {menuSections.map((section, index) => (
-
-            <View key={index} style={{ marginTop: 22 }}>
-
-              <Text style={styles.sectionTitle}>
-                {section.title}
-              </Text>
-
-              <View style={{ marginTop: 6 }}>
-
-                {section.items.map((item, i) => (
-
-                  <TouchableOpacity
-                    key={i}
-                    style={styles.menuItem}
-                    onPress={() => router.push(item.route)}
-                  >
-
-                    <View style={styles.menuIcon}>
-                      <Ionicons name={item.icon} size={18} color="#94a3b8" />
-                    </View>
-
-                    <Text style={styles.menuLabel}>
-                      {item.label}
-                    </Text>
-
-                    {item.value !== "" && (
-                      <Text style={styles.menuValue}>
-                        {item.value}
-                      </Text>
-                    )}
-
-                    <Ionicons name="chevron-forward" size={18} color="#64748b" />
-
-                  </TouchableOpacity>
-
-                ))}
-
-              </View>
-
-            </View>
-
-          ))}
-
-
-          {/* APP VERSION */}
-
-          <Text style={styles.versionText}>
-            SmartCar Care v1.0.0
-          </Text>
-
-        </ScrollView>
-
-      </SafeAreaView>
-
-    </GradientBackground>
-
+      <View style={styles.logoutWrap}>
+        <SecondaryButton title="Log Out" onPress={confirmLogout} tone="danger" icon="logout" />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-
-  container: {
-    padding: 20,
-    paddingBottom: 120
-  },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12
-  },
-
-  backBtn: {
-    height: 36,
-    width: 36,
-    borderRadius: 18,
-    backgroundColor: "#1e293b",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-
-  headerTitle: {
-    fontSize: 18,
-    color: "#fff",
-    fontWeight: "bold"
-  },
-
-  userRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14
-  },
-
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 },
   avatar: {
-    height: 56,
     width: 56,
-    borderRadius: 28,
-    backgroundColor: "#0ea5e9",
-    justifyContent: "center",
-    alignItems: "center"
+    height: 56,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-
-  avatarText: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold"
+  avatarText: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.onPrimary },
+  identityBody: { flex: 1 },
+  name: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
+  detail: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, marginTop: 1 },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.text, marginBottom: 10 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24 },
+  sectionLink: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.primary },
+  subCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  subBody: { flex: 1 },
+  subName: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+  vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  vehicleIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-
-  userName: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16
-  },
-
-  userPhone: {
-    color: "#94a3b8",
-    fontSize: 12,
-    marginTop: 2
-  },
-
-  premiumBadge: {
-    backgroundColor: "rgba(6,182,212,0.15)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20
-  },
-
-  premiumText: {
-    fontSize: 10,
-    color: "#06b6d4",
-    fontWeight: "700"
-  },
-
-  vehicleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12
-  },
-
-  carIconBox: {
-    height: 42,
-    width: 42,
-    borderRadius: 10,
-    backgroundColor: "#1e293b",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-
-  carName: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 14
-  },
-
-  carNumber: {
-    color: "#94a3b8",
-    fontSize: 12,
-    marginTop: 2
-  },
-
-  slotText: {
-    color: "#64748b",
-    fontSize: 12
-  },
-
-  sectionTitle: {
-    fontSize: 11,
-    color: "#64748b",
-    fontWeight: "600",
-    letterSpacing: 1
-  },
-
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    gap: 12
-  },
-
-  menuIcon: {
-    height: 32,
-    width: 32,
-    borderRadius: 8,
-    backgroundColor: "#1e293b",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-
-  menuLabel: {
-    flex: 1,
-    color: "#fff",
-    fontSize: 14
-  },
-
-  menuValue: {
-    color: "#64748b",
-    fontSize: 12,
-    marginRight: 6
-  },
-
-  versionText: {
-    textAlign: "center",
-    marginTop: 30,
-    color: "#475569",
-    fontSize: 11
-  }
-
+  vehicleBody: { flex: 1 },
+  vehicleName: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  menuText: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
+  soon: { fontFamily: fonts.regular, fontSize: 11, color: colors.textMuted },
+  logoutWrap: { marginTop: 24 },
 });

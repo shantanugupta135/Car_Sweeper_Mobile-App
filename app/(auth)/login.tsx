@@ -1,291 +1,109 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Dimensions,
-  Animated,
-  Easing,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { BlurView } from "expo-blur";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useAuth } from "@/context/AuthContext";
-import { router } from "expo-router";
+import { Link, useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Screen } from '@/components/Screen';
+import { TextField } from '@/components/TextField';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { useAuth } from '@/context/AuthContext';
+import { colors, fonts, radius } from '@/constants/theme';
 
-const { width, height } = Dimensions.get("window");
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
-export default function LoginScreen() {
-  const { login, loading } = useAuth();
+export default function Login() {
+  const router = useRouter();
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const validateEmail = () => setEmailError(EMAIL_RE.test(email) ? null : 'Enter a valid email address.');
+  const validatePassword = () => setPasswordError(password.length >= 6 ? null : 'At least 6 characters.');
 
-  // 🚗 Car animation
-  const carX = useRef(new Animated.Value(-120)).current;
-
-  // ✨ particles
-  const particles = Array.from({ length: 6 }).map(() =>
-    useRef(new Animated.Value(0)).current
-  );
-
-  // 🌊 glow pulse
-  const glow = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    // 🚗 Car loop animation
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(carX, {
-          toValue: width + 100,
-          duration: 6000,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-        Animated.timing(carX, {
-          toValue: -120,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-
-    // ✨ Floating particles
-    particles.forEach((p, i) => {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(p, {
-            toValue: 1,
-            duration: 3000 + i * 500,
-            useNativeDriver: true,
-          }),
-          Animated.timing(p, {
-            toValue: 0,
-            duration: 3000 + i * 500,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    });
-
-    // 🌊 glow breathing
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: false,
-        }),
-        Animated.timing(glow, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: false,
-        }),
-      ])
-    ).start();
-  }, []);
-
-  const handleLogin = async () => {
-    await login(email, password);
-    router.replace("/(tabs)");
+  const submit = async () => {
+    validateEmail();
+    validatePassword();
+    if (!EMAIL_RE.test(email) || password.length < 6) return;
+    setSubmitting(true);
+    setFormError(null);
+    const err = await login(email, password);
+    setSubmitting(false);
+    if (err) {
+      setFormError(err);
+    } else {
+      router.replace('/(tabs)');
+    }
   };
 
   return (
-    <LinearGradient
-      colors={["#020617", "#020617", "#031525"]}
-      style={styles.container}
-    >
-      {/* 🌊 Background Glow */}
-      <Animated.View
-        style={[
-          styles.bigGlow,
-          {
-            opacity: glow.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.3, 0.7],
-            }),
-          },
-        ]}
-      />
+    <Screen scroll={false}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <View style={styles.hero}>
+          <View style={styles.logo}>
+            <MaterialCommunityIcons name="car-wash" size={36} color={colors.onPrimary} />
+          </View>
+          <Text style={styles.brand}>CarsGlow</Text>
+          <Text style={styles.tagline}>Daily doorstep car care</Text>
+        </View>
 
-      {/* ✨ Particles */}
-      {particles.map((p, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            styles.particle,
-            {
-              left: Math.random() * width,
-              transform: [
-                {
-                  translateY: p.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [height, -50],
-                  }),
-                },
-              ],
-              opacity: p,
-            },
-          ]}
+        <TextField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          onBlur={validateEmail}
+          error={emailError}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
         />
-      ))}
-
-      {/* 🚗 Road glow */}
-      <View style={styles.road} />
-
-      {/* 🚗 Moving Car */}
-      <Animated.View
-        style={[
-          styles.car,
-          {
-            transform: [{ translateX: carX }],
-          },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name="car-sports"
-          size={52}
-          color="#22d3ee"
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          onBlur={validatePassword}
+          error={passwordError}
+          placeholder="••••••"
+          secure
+          autoComplete="password"
+          textContentType="password"
         />
-      </Animated.View>
 
-      {/* 🔥 MAIN CONTENT */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.content}
-      >
-        <Text style={styles.title}>See Your Car Shine</Text>
-        <Text style={styles.subtitle}>
-          SmartCar transforms your vehicle
-        </Text>
+        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
-        {/* 💎 Glass Card */}
-        <BlurView intensity={40} tint="dark" style={styles.card}>
-          <TextInput
-            placeholder="Email"
-            placeholderTextColor="#94a3b8"
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-          />
+        <PrimaryButton title="Log In" onPress={submit} loading={submitting} />
 
-          <TextInput
-            placeholder="Password"
-            placeholderTextColor="#94a3b8"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          <TouchableOpacity
-            style={styles.button}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            <LinearGradient
-              colors={["#22d3ee", "#06b6d4"]}
-              style={styles.buttonInner}
-            >
-              <Text style={styles.buttonText}>
-                {loading ? "Loading..." : "Sign In"}
-              </Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </BlurView>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchText}>New to CarsGlow? </Text>
+          <Link href="/(auth)/signup" style={styles.switchLink}>
+            Create account
+          </Link>
+        </View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
-  content: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-
-  title: {
-    color: "#fff",
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-
-  subtitle: {
-    color: "#94a3b8",
-    marginBottom: 20,
-  },
-
-  card: {
-    borderRadius: 20,
-    padding: 20,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-  },
-
-  input: {
-    backgroundColor: "#0f172a",
-    borderRadius: 12,
-    padding: 14,
+  flex: { flex: 1, justifyContent: 'center' },
+  hero: { alignItems: 'center', marginBottom: 36 },
+  logo: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
-    color: "#fff",
   },
-
-  button: {
-    marginTop: 10,
-    borderRadius: 14,
-    overflow: "hidden",
-  },
-
-  buttonInner: {
-    padding: 14,
-    alignItems: "center",
-  },
-
-  buttonText: {
-    color: "#000",
-    fontWeight: "600",
-  },
-
-  bigGlow: {
-    position: "absolute",
-    width: 300,
-    height: 300,
-    backgroundColor: "#22d3ee",
-    borderRadius: 200,
-    top: 80,
-    right: -80,
-  },
-
-  particle: {
-    position: "absolute",
-    width: 4,
-    height: 4,
-    borderRadius: 4,
-    backgroundColor: "#22d3ee",
-  },
-
-  road: {
-    position: "absolute",
-    bottom: 140,
-    width: "100%",
-    height: 2,
-    backgroundColor: "rgba(34,211,238,0.2)",
-  },
-
-  car: {
-    position: "absolute",
-    bottom: 120,
-  },
+  brand: { fontFamily: fonts.extraBold, fontSize: 28, color: colors.text },
+  tagline: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted, marginTop: 4 },
+  formError: { fontFamily: fonts.regular, fontSize: 13, color: colors.danger, marginBottom: 12, textAlign: 'center' },
+  switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
+  switchText: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted },
+  switchLink: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
 });

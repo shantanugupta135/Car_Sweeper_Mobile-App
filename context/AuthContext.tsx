@@ -1,54 +1,57 @@
-import React, { createContext, useContext, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { loginApi } from "@/service/authService";
-import { useEffect } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { authService } from '@/services';
+import type { SignupInput, User } from '@/types/api';
 
-const AuthContext = createContext<any>(null);
+interface AuthContextValue {
+  user: User | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<string | null>;
+  signup: (input: SignupInput) => Promise<string | null>;
+  logout: () => Promise<void>;
+}
 
-export const AuthProvider = ({ children }: any) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(false);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
- useEffect(() => {
-  const loadUser = async () => {
-    const token = await AsyncStorage.getItem("token");
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-    if (token) {
-      setUser({ token }); // or fetch user profile
-    }
+  useEffect(() => {
+    authService
+      .restoreSession()
+      .then((session) => setUser(session?.user ?? null))
+      .finally(() => setLoading(false));
+  }, []);
 
-    setLoading(false);
-  };
-
-  loadUser();
-}, []);
-
-  const login = async (email: string, password: string) => {
-    setLoading(true);
-    try {
-      const data = await loginApi(email, password);
-
-      await AsyncStorage.setItem("token", data.token);
-      setUser(data.user);
-
-      return true;
-    } catch (err) {
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const logout = async () => {
-    await AsyncStorage.removeItem("token");
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      loading,
+      async login(email, password) {
+        const res = await authService.login(email, password);
+        if (res.error) return res.error.message;
+        setUser(res.data.user);
+        return null;
+      },
+      async signup(input) {
+        const res = await authService.signup(input);
+        if (res.error) return res.error.message;
+        setUser(res.data.user);
+        return null;
+      },
+      async logout() {
+        await authService.logout();
+        setUser(null);
+      },
+    }),
+    [user, loading]
   );
-};
 
-export const useAuth = () => useContext(AuthContext);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}
