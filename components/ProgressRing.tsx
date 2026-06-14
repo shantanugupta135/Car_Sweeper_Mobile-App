@@ -38,9 +38,9 @@ export function ProgressRing({
     strokeDashoffset: circumference * (1 - animated.value / 100),
   }));
 
-  const track = onCard ? 'rgba(255,255,255,0.3)' : colors.primarySoft;
-  const stroke = onCard ? '#FFFFFF' : color;
-  const textColor = onCard ? '#FFFFFF' : colors.text;
+  const track = onCard ? 'rgba(255,255,255,0.12)' : colors.border;
+  const stroke = onCard ? colors.primary : color;
+  const textColor = colors.text;
 
   return (
     <View
