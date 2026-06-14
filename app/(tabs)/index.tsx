@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/Skeleton';
 import { VehicleSwitcher } from '@/components/VehicleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
+import { CarHero } from '@/components/CarHero';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -132,6 +133,21 @@ export default function Home() {
       {/* Vehicle switcher */}
       <VehicleSwitcher vehicles={vehicles.data} selectedId={selectedId ?? ''} onSelect={setSelectedId} />
 
+      {/* CRED-style status statement */}
+      {selected && (
+        <Text style={styles.statement}>
+          {job.data ? (
+            <>
+              Your <Text style={styles.statementHi}>{selected.name}</Text> is being cleaned right now.
+            </>
+          ) : (
+            <>
+              Your <Text style={styles.statementHi}>{selected.name}</Text> is ready for the day.
+            </>
+          )}
+        </Text>
+      )}
+
       {/* Hero card */}
       {selected && (
         <GradientCard
@@ -151,14 +167,16 @@ export default function Home() {
               <Text style={styles.heroName}>{selected.name}</Text>
               <Text style={styles.heroPlate}>{selected.registrationNumber}</Text>
               <View style={styles.heroHealthRow}>
-                <MaterialCommunityIcons name="star-four-points" size={14} color={colors.onPrimary} />
+                <MaterialCommunityIcons name="star-four-points" size={14} color={colors.primary} />
                 <Text style={styles.heroHealth}>Health {selected.healthScore}%</Text>
               </View>
             </View>
             {job.data ? (
               <ProgressRing progress={job.data.progress} size={96} onCard />
             ) : (
-              <MaterialCommunityIcons name="car-wash" size={72} color="rgba(255,255,255,0.6)" />
+              <View style={styles.heroCar}>
+                <CarHero size={104} tint={colors.primary} />
+              </View>
             )}
           </View>
           <View style={styles.heroFooter}>
@@ -229,22 +247,32 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   pausedText: { flex: 1, fontFamily: fonts.semiBold, fontSize: 13, color: colors.warning },
-  hero: { marginTop: 12 },
+  statement: {
+    fontFamily: fonts.headingBold,
+    fontSize: 24,
+    color: colors.text,
+    lineHeight: 31,
+    marginTop: 18,
+    letterSpacing: -0.4,
+  },
+  statementHi: { color: colors.primary },
+  hero: { marginTop: 14 },
   heroRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroLeft: { gap: 6, flex: 1, paddingRight: 12 },
-  heroName: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.onPrimary },
-  heroPlate: { fontFamily: fonts.semiBold, fontSize: 13, color: 'rgba(255,255,255,0.85)', fontVariant: ['tabular-nums'] },
+  heroCar: { width: 120 },
+  heroName: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.text },
+  heroPlate: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   heroHealthRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  heroHealth: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.onPrimary },
+  heroHealth: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primary },
   heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.25)',
+    borderTopColor: colors.border,
   },
-  heroFooterText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.onPrimary },
+  heroFooterText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 12 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.text },
