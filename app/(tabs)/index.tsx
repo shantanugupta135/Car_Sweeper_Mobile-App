@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -15,6 +16,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { CarHero } from '@/components/CarHero';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/context/AuthContext';
+import { useReveal } from '@/hooks/useReveal';
 import {
   cleaningService,
   historyService,
@@ -29,6 +31,8 @@ export default function Home() {
   const router = useRouter();
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const heroReveal = useReveal(0);
+  const statsReveal = useReveal(80);
 
   const vehicles = useApi(() => vehicleService.list());
   const stats = useApi(() => statsService.getMonthlyStats());
@@ -150,6 +154,7 @@ export default function Home() {
 
       {/* Hero card */}
       {selected && (
+        <Animated.View style={heroReveal}>
         <GradientCard
           onPress={() =>
             router.push({ pathname: '/cleaning-status', params: { vehicleId: selected.id } })
@@ -188,10 +193,11 @@ export default function Home() {
             </Text>
           </View>
         </GradientCard>
+        </Animated.View>
       )}
 
       {/* Stats grid */}
-      <View style={styles.grid}>
+      <Animated.View style={[styles.grid, statsReveal]}>
         <StatTile icon="clock-outline" label="Next Clean" value={stats.data?.nextCleanTime ?? '—'} sublabel={stats.data?.nextCleanDay ?? ''} tone="accent" />
         <StatTile
           icon="star"
@@ -203,7 +209,7 @@ export default function Home() {
         />
         <StatTile icon="water" label="This Month" value={`${stats.data?.washesThisMonth ?? '—'}`} sublabel={`${stats.data?.missedThisMonth ?? 0} missed`} tone="primary" />
         <StatTile icon="trending-up" label="Streak" value={`${stats.data?.streakDays ?? '—'} days`} sublabel="Keep it going!" tone="success" />
-      </View>
+      </Animated.View>
 
       {/* Recent activity */}
       <View style={styles.sectionRow}>
