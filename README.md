@@ -49,7 +49,9 @@ No screen or component changes required — the contract is the seam. The `User`
 
 ## Design system
 
-Light & vibrant "Saffron & Trust" palette (saffron `#EA580C` primary, trust-blue accent, warm cream background) in `constants/theme.ts` — all colors, fonts, radii, shadows, and status/tone metadata live there; screens use no hardcoded hex. Typography is Plus Jakarta Sans; icons are MaterialCommunityIcons only.
+Dark automotive theme — **Black + Cyan + Silver**. Canvas `#06080B`, cyan signal `#22D3EE`, silver text scale, with glassmorphism surfaces (`expo-blur`) over cinematic cyan-glow gradients. All colors, fonts, radii, shadows, and status/tone metadata live in `constants/theme.ts`; screens use no hardcoded hex. Typography is **Sora** (geometric, Tesla-flavor headings) + **Inter** (body, tabular numerals); icons are MaterialCommunityIcons only.
+
+The Home hero shows a **real-time 3D car** (`@react-three/fiber` + `expo-gl` + a CC0 glTF model) with idle float and press-parallax. It is platform-split: `CarModel3D.native.tsx` renders the live 3D scene, while `CarModel3D.web.tsx` falls back to an SVG silhouette (`CarSilhouette`) so the web bundle never pulls in `three`. Layout language is CRED-inspired: one focal element per screen, plain-language status statements, generous spacing. Motion respects `prefers-reduced-motion` via `AccessibilityInfo`.
 
 ## Verification
 
@@ -63,4 +65,4 @@ npx expo export --platform web   # bundles every route; catches runtime/import e
 
 ## Out of scope (Phase 2)
 
-Real backend, payments/billing, refer & earn, add-on service booking, push notifications, GPS tracking, real photo upload, Hindi/i18n, dark mode, and the cleaner/society-admin experiences. See `docs/superpowers/specs/` for the full design spec and `docs/superpowers/plans/` for the implementation plan.
+Real backend, payments/billing, refer & earn, add-on service booking, push notifications, GPS tracking, real photo upload, Hindi/i18n, light mode, and the cleaner/society-admin experiences. See `docs/superpowers/specs/` for the full design spec and `docs/superpowers/plans/` for the implementation plan.
