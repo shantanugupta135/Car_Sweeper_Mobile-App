@@ -1,46 +1,62 @@
 import type { CleaningStatusValue } from '@/types/api';
 
 export const colors = {
-  primary: '#EA580C',
-  onPrimary: '#FFFFFF',
-  primarySoft: '#FFEDD5',
-  accent: '#1D4ED8',
-  accentSoft: '#DBEAFE',
-  success: '#059669',
-  successSoft: '#D1FAE5',
-  warning: '#D97706',
-  warningSoft: '#FEF3C7',
-  danger: '#DC2626',
-  dangerSoft: '#FEE2E2',
-  gold: '#F59E0B',
-  background: '#FFF7ED',
-  card: '#FFFFFF',
-  text: '#0F172A',
-  textMuted: '#64748B',
-  borderWarm: '#FED7AA',
-  border: '#F1F5F9',
+  primary: '#22D3EE',
+  onPrimary: '#04181C',
+  primarySoft: 'rgba(34,211,238,0.14)',
+  accent: '#0EA5C4',
+  accentSoft: 'rgba(14,165,196,0.16)',
+  success: '#34D399',
+  successSoft: 'rgba(52,211,153,0.14)',
+  warning: '#FBBF24',
+  warningSoft: 'rgba(251,191,36,0.15)',
+  danger: '#F87171',
+  dangerSoft: 'rgba(248,113,113,0.15)',
+  gold: '#FBBF24',
+  background: '#06080B',
+  canvas2: '#07090C',
+  card: 'rgba(255,255,255,0.05)',
+  glass: 'rgba(255,255,255,0.05)',
+  glassStrong: 'rgba(255,255,255,0.07)',
+  text: '#EEF2F7',
+  textMuted: '#8A95A3',
+  textFaint: '#566070',
+  borderWarm: 'rgba(34,211,238,0.25)',
+  border: 'rgba(255,255,255,0.09)',
+  strokeStrong: 'rgba(255,255,255,0.14)',
 } as const;
 
 export const gradients = {
-  primary: ['#EA580C', '#F97316'] as const,
+  primary: ['#0EA5C4', '#22D3EE'] as const,
+  glow: ['rgba(34,211,238,0.18)', 'rgba(34,211,238,0)'] as const,
+  hero: ['rgba(34,211,238,0.16)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.02)'] as const,
 };
 
 export const fonts = {
-  regular: 'PlusJakartaSans_400Regular',
-  semiBold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
-  extraBold: 'PlusJakartaSans_800ExtraBold',
+  regular: 'Inter_400Regular',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Sora_700Bold',
+  extraBold: 'Sora_800ExtraBold',
+  heading: 'Sora_600SemiBold',
+  headingBold: 'Sora_700Bold',
 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, full: 999 } as const;
+export const radius = { sm: 10, md: 16, lg: 22, full: 999 } as const;
 
 export const shadow = {
   card: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  glow: {
+    shadowColor: '#22D3EE',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 18,
+    elevation: 8,
   },
 } as const;
 
@@ -52,7 +68,7 @@ export const toneColors: Record<Tone, { fg: string; bg: string }> = {
   success: { fg: colors.success, bg: colors.successSoft },
   warning: { fg: colors.warning, bg: colors.warningSoft },
   danger: { fg: colors.danger, bg: colors.dangerSoft },
-  neutral: { fg: colors.textMuted, bg: colors.border },
+  neutral: { fg: colors.textMuted, bg: colors.glass },
 };
 
 export const statusMeta: Record<
