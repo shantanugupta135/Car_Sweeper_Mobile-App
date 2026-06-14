@@ -12,16 +12,25 @@ interface TextFieldProps extends TextInputProps {
 
 export function TextField({ label, error, helper, secure, ...inputProps }: TextFieldProps) {
   const [hidden, setHidden] = useState(!!secure);
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputRow, error ? styles.inputError : null]}>
+      <View style={[styles.inputRow, focused ? styles.inputFocused : null, error ? styles.inputError : null]}>
         <TextInput
           style={styles.input}
           placeholderTextColor={colors.textMuted}
           secureTextEntry={hidden}
           accessibilityLabel={label}
           {...inputProps}
+          onFocus={(e) => {
+            setFocused(true);
+            inputProps.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            inputProps.onBlur?.(e);
+          }}
         />
         {secure ? (
           <Pressable
@@ -49,13 +58,14 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: colors.glass,
     borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.border,
     paddingHorizontal: 14,
     height: 52,
   },
+  inputFocused: { borderColor: colors.primary },
   inputError: { borderColor: colors.danger },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text },
   error: { fontFamily: fonts.regular, fontSize: 12, color: colors.danger, marginTop: 4 },

@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, gradients, radius } from '@/constants/theme';
+import { colors, fonts, gradients, radius, shadow } from '@/constants/theme';
 
 interface PrimaryButtonProps {
   title: string;
@@ -38,7 +38,7 @@ export function PrimaryButton({ title, onPress, loading, disabled, icon }: Prima
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: radius.full },
+  wrap: { borderRadius: radius.full, ...shadow.glow },
   inner: {
     height: 52,
     borderRadius: radius.full,

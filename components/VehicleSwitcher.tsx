@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius, shadow } from '@/constants/theme';
 import type { Vehicle, VehicleType } from '@/types/api';
 
 const typeIcons: Record<VehicleType, keyof typeof MaterialCommunityIcons.glyphMap> = {
@@ -51,14 +51,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.card,
+    backgroundColor: colors.glass,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.borderWarm,
+    borderColor: colors.border,
     paddingHorizontal: 14,
     height: 40,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary, ...shadow.glow },
   pressed: { opacity: 0.85 },
   label: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text },
   labelSelected: { color: colors.onPrimary },
