@@ -1,35 +1,39 @@
 import type { CleaningStatusValue } from '@/types/api';
 
 export const colors = {
-  primary: '#22D3EE',
-  onPrimary: '#04181C',
-  primarySoft: 'rgba(34,211,238,0.14)',
-  accent: '#0EA5C4',
-  accentSoft: 'rgba(14,165,196,0.16)',
-  success: '#34D399',
-  successSoft: 'rgba(52,211,153,0.14)',
-  warning: '#FBBF24',
-  warningSoft: 'rgba(251,191,36,0.15)',
-  danger: '#F87171',
-  dangerSoft: 'rgba(248,113,113,0.15)',
-  gold: '#FBBF24',
-  background: '#06080B',
-  canvas2: '#07090C',
-  card: 'rgba(255,255,255,0.05)',
-  glass: 'rgba(255,255,255,0.05)',
-  glassStrong: 'rgba(255,255,255,0.07)',
-  text: '#EEF2F7',
-  textMuted: '#8A95A3',
-  textFaint: '#566070',
-  borderWarm: 'rgba(34,211,238,0.25)',
-  border: 'rgba(255,255,255,0.09)',
-  strokeStrong: 'rgba(255,255,255,0.14)',
+  primary: '#2E9E44',
+  onPrimary: '#FFFFFF',
+  primarySoft: 'rgba(46,158,68,0.16)',
+  accent: '#7ED37F',
+  accentSoft: 'rgba(126,211,127,0.16)',
+  success: '#7ED37F',
+  successSoft: 'rgba(46,158,68,0.2)',
+  warning: '#F4A300',
+  warningSoft: 'rgba(244,163,0,0.18)',
+  danger: '#E5484D',
+  dangerSoft: 'rgba(229,72,77,0.16)',
+  gold: '#F4A300',
+  // Solid, defined surfaces (SweeperApp dark green) — readable, not washed-out glass.
+  background: '#0F1511',
+  canvas2: '#121A14',
+  surface: '#182019', // primary card
+  surfaceAlt: '#1B261D', // nested wells, chips, icon tiles
+  surfaceHigh: '#233226', // pressed / elevated
+  card: '#182019',
+  glass: '#182019',
+  glassStrong: '#1B261D',
+  text: '#E2F0E4',
+  textMuted: '#8FA890',
+  textFaint: '#3D4E3F',
+  borderWarm: 'rgba(126,211,127,0.30)',
+  border: '#1E2C21',
+  strokeStrong: 'rgba(126,211,127,0.16)',
 } as const;
 
 export const gradients = {
-  primary: ['#0EA5C4', '#22D3EE'] as const,
-  glow: ['rgba(34,211,238,0.18)', 'rgba(34,211,238,0)'] as const,
-  hero: ['rgba(34,211,238,0.16)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.02)'] as const,
+  primary: ['#1E7A32', '#2E9E44'] as const,
+  glow: ['rgba(126,211,127,0.20)', 'rgba(126,211,127,0)'] as const,
+  hero: ['rgba(126,211,127,0.20)', 'rgba(46,158,68,0.06)', 'rgba(15,21,17,0.4)'] as const,
 };
 
 export const fonts = {
@@ -52,7 +56,7 @@ export const shadow = {
     elevation: 8,
   },
   glow: {
-    shadowColor: '#22D3EE',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 18,

@@ -16,9 +16,9 @@ export function Screen({ children, scroll = true, padded = true, tabBarClearance
   const padding = { paddingHorizontal: padded ? 20 : 0, paddingBottom: tabBarClearance ? 120 : 32 };
   return (
     <View style={styles.root}>
-      {/* cinematic cyan glow at top */}
+      {/* cinematic green glow at top */}
       <LinearGradient
-        colors={['rgba(34,211,238,0.10)', 'rgba(34,211,238,0)']}
+        colors={['rgba(126,211,127,0.10)', 'rgba(126,211,127,0)']}
         style={styles.glow}
         pointerEvents="none"
       />

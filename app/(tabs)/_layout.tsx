@@ -2,7 +2,6 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { colors, fonts, radius, shadow } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: keyof typeof MaterialCommunityIcons.glyphMap) {
@@ -22,9 +21,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: styles.bar,
         tabBarLabelStyle: styles.label,
-        tabBarBackground: () => (
-          <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-        ),
+        tabBarItemStyle: styles.item,
       }}
     >
       <Tabs.Screen
@@ -73,17 +70,17 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 16,
     height: 72,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingTop: 12,
+    paddingBottom: 12,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(10,14,18,0.6)',
-    borderTopWidth: 0,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
     borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+    borderColor: colors.strokeStrong,
     ...shadow.card,
   },
-  label: { fontFamily: fonts.semiBold, fontSize: 11 },
+  item: { paddingTop: 6 },
+  label: { fontFamily: fonts.semiBold, fontSize: 11, marginTop: 2 },
   centerWrapper: { flex: 1, alignItems: 'center' },
   centerButton: {
     width: 56,

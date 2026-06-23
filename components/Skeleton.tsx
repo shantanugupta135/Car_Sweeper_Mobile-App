@@ -25,7 +25,7 @@ export function Skeleton({ height, width = '100%', round = radius.md, style }: S
 
   return (
     <Animated.View
-      style={[{ height, width, borderRadius: round, backgroundColor: colors.primarySoft, opacity, marginBottom: 12 }, style]}
+      style={[{ height, width, borderRadius: round, backgroundColor: colors.surfaceAlt, opacity, marginBottom: 12 }, style]}
     />
   );
 }

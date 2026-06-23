@@ -29,8 +29,8 @@ export function StatTile({ icon, label, value, sublabel, tone = 'primary', onPre
 
 const styles = StyleSheet.create({
   tile: { flex: 1, minWidth: '45%' },
-  iconWrap: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  value: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.text, fontVariant: ['tabular-nums'] },
-  label: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.text, marginTop: 2 },
+  iconWrap: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  value: { fontFamily: fonts.extraBold, fontSize: 23, color: colors.text, fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  label: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.text, marginTop: 3 },
   sublabel: { fontFamily: fonts.regular, fontSize: 11, color: colors.textMuted, marginTop: 1 },
 });

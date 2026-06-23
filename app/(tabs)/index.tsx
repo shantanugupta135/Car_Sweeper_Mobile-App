@@ -13,7 +13,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/Skeleton';
 import { VehicleSwitcher } from '@/components/VehicleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
-import { CarHero } from '@/components/CarHero';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/context/AuthContext';
 import { useReveal } from '@/hooks/useReveal';
@@ -165,23 +164,23 @@ export default function Home() {
           <View style={styles.heroRow}>
             <View style={styles.heroLeft}>
               {meta ? (
-                <Badge label={meta.label} tone="neutral" icon={meta.icon} />
+                <Badge label={meta.label} tone="primary" icon={meta.icon} />
               ) : (
                 <Badge label="No wash today" tone="neutral" icon="weather-night" />
               )}
               <Text style={styles.heroName}>{selected.name}</Text>
               <Text style={styles.heroPlate}>{selected.registrationNumber}</Text>
-              <View style={styles.heroHealthRow}>
-                <MaterialCommunityIcons name="star-four-points" size={14} color={colors.primary} />
-                <Text style={styles.heroHealth}>Health {selected.healthScore}%</Text>
-              </View>
             </View>
             {job.data ? (
-              <ProgressRing progress={job.data.progress} size={96} onCard />
+              <ProgressRing progress={job.data.progress} size={96} onCard sublabel="done" />
             ) : (
-              <View style={styles.heroCar}>
-                <CarHero size={104} tint={colors.primary} />
-              </View>
+              <ProgressRing
+                progress={selected.healthScore}
+                size={96}
+                onCard
+                label={`${selected.healthScore}`}
+                sublabel="health"
+              />
             )}
           </View>
           <View style={styles.heroFooter}>
@@ -264,12 +263,9 @@ const styles = StyleSheet.create({
   statementHi: { color: colors.primary },
   hero: { marginTop: 14 },
   heroRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroLeft: { gap: 6, flex: 1, paddingRight: 12 },
-  heroCar: { width: 120 },
-  heroName: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.text },
-  heroPlate: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  heroHealthRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  heroHealth: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primary },
+  heroLeft: { gap: 8, flex: 1, paddingRight: 12 },
+  heroName: { fontFamily: fonts.extraBold, fontSize: 22, color: colors.text, letterSpacing: -0.3 },
+  heroPlate: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',

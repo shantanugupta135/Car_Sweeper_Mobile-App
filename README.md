@@ -49,9 +49,9 @@ No screen or component changes required — the contract is the seam. The `User`
 
 ## Design system
 
-Dark automotive theme — **Black + Cyan + Silver**. Canvas `#06080B`, cyan signal `#22D3EE`, silver text scale, with glassmorphism surfaces (`expo-blur`) over cinematic cyan-glow gradients. All colors, fonts, radii, shadows, and status/tone metadata live in `constants/theme.ts`; screens use no hardcoded hex. Typography is **Sora** (geometric, Tesla-flavor headings) + **Inter** (body, tabular numerals); icons are MaterialCommunityIcons only.
+Dark theme — **Forest Green + Summer Green + Amber**, Uber/CRED-inspired. Deep canvas `#0F1511`, primary signal `#2E9E44`, summer-green accent `#7ED37F`, with **solid defined surfaces** (`#182019`) and crisp hairline borders — readable, high-contrast cards rather than washed-out glass. Focal cards use a green hero gradient with a soft glow. All colors, fonts, radii, shadows, and status/tone metadata live in `constants/theme.ts`; screens use no hardcoded hex. Typography is **Sora** (geometric, Tesla-flavor headings) + **Inter** (body, tabular numerals); icons are MaterialCommunityIcons only.
 
-The Home hero shows a **real-time 3D car** (`@react-three/fiber` + `expo-gl` + a CC0 glTF model) with idle float and press-parallax. It is platform-split: `CarModel3D.native.tsx` renders the live 3D scene, while `CarModel3D.web.tsx` falls back to an SVG silhouette (`CarSilhouette`) so the web bundle never pulls in `three`. Layout language is CRED-inspired: one focal element per screen, plain-language status statements, generous spacing. Motion respects `prefers-reduced-motion` via `AccessibilityInfo`.
+Layout language is CRED-inspired: one focal element per screen, plain-language status statements, generous spacing. The Home hero focal element is a live **health/progress ring** (green), not a decorative image. Micro-animations (staggered entrance reveals, animated rings, press feedback) respect `prefers-reduced-motion` via `AccessibilityInfo`.
 
 ## Verification
 
