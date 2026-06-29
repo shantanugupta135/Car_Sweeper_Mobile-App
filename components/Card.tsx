@@ -1,25 +1,43 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, radius, shadow } from '@/constants/theme';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface CardProps {
   children: React.ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  entering?: any;
 }
 
-export function Card({ children, onPress, style, accessibilityLabel }: CardProps) {
-  if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, onPress, style, accessibilityLabel, entering }: CardProps) {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  if (!onPress) return <Animated.View entering={entering} style={[styles.card, style]}>{children}</Animated.View>;
+
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}
+      onPressIn={() => {
+        scale.value = withSpring(0.98, { damping: 25, stiffness: 350 });
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 25, stiffness: 350 });
+      }}
+      entering={entering}
+      style={[styles.card, style, animatedStyle]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -32,5 +50,4 @@ const styles = StyleSheet.create({
     padding: 16,
     ...shadow.card,
   },
-  pressed: { transform: [{ scale: 0.98 }], opacity: 0.92, backgroundColor: colors.surfaceHigh },
 });

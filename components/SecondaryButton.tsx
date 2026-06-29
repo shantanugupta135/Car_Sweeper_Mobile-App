@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, fonts, radius } from '@/constants/theme';
 
 interface SecondaryButtonProps {
@@ -13,6 +14,12 @@ interface SecondaryButtonProps {
 
 export function SecondaryButton({ title, onPress, disabled, tone = 'primary', icon }: SecondaryButtonProps) {
   const fg = tone === 'danger' ? colors.danger : colors.primary;
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,15 +27,24 @@ export function SecondaryButton({ title, onPress, disabled, tone = 'primary', ic
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.button,
-        { borderColor: tone === 'danger' ? colors.dangerSoft : colors.borderWarm },
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
+      onPressIn={() => {
+        scale.value = withSpring(0.96, { damping: 15, stiffness: 350 });
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 15, stiffness: 350 });
+      }}
+      style={disabled ? [styles.disabled] : null}
     >
-      {icon ? <MaterialCommunityIcons name={icon} size={20} color={fg} /> : null}
-      <Text style={[styles.label, { color: fg }]}>{title}</Text>
+      <Animated.View
+        style={[
+          styles.button,
+          { borderColor: tone === 'danger' ? colors.dangerSoft : colors.borderWarm },
+          animatedStyle,
+        ]}
+      >
+        {icon ? <MaterialCommunityIcons name={icon} size={20} color={fg} /> : null}
+        <Text style={[styles.label, { color: fg }]}>{title}</Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -46,6 +62,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   label: { fontFamily: fonts.bold, fontSize: 16 },
-  pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
   disabled: { opacity: 0.5 },
 });

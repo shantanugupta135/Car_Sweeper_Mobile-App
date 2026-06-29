@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, fonts, gradients, radius, shadow } from '@/constants/theme';
 
 interface PrimaryButtonProps {
@@ -14,6 +15,12 @@ interface PrimaryButtonProps {
 
 export function PrimaryButton({ title, onPress, loading, disabled, icon }: PrimaryButtonProps) {
   const inactive = disabled || loading;
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,18 +28,26 @@ export function PrimaryButton({ title, onPress, loading, disabled, icon }: Prima
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [styles.wrap, pressed && styles.pressed, inactive && styles.disabled]}
+      onPressIn={() => {
+        scale.value = withSpring(0.96, { damping: 15, stiffness: 350 });
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 15, stiffness: 350 });
+      }}
+      style={inactive ? [styles.wrap, styles.disabled] : styles.wrap}
     >
-      <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.inner}>
-        {loading ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <>
-            {icon ? <MaterialCommunityIcons name={icon} size={20} color={colors.onPrimary} /> : null}
-            <Text style={styles.label}>{title}</Text>
-          </>
-        )}
-      </LinearGradient>
+      <Animated.View style={animatedStyle}>
+        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.inner}>
+          {loading ? (
+            <ActivityIndicator color={colors.onPrimary} />
+          ) : (
+            <>
+              {icon ? <MaterialCommunityIcons name={icon} size={20} color={colors.onPrimary} /> : null}
+              <Text style={styles.label}>{title}</Text>
+            </>
+          )}
+        </LinearGradient>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -49,6 +64,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   label: { fontFamily: fonts.bold, fontSize: 16, color: colors.onPrimary },
-  pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
   disabled: { opacity: 0.5 },
 });

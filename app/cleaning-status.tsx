@@ -3,6 +3,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
+import { FadeInDown } from 'react-native-reanimated';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
 import { Badge } from '@/components/Badge';
@@ -26,6 +27,10 @@ export default function CleaningStatus() {
 
   const vehicle = vehicles.data?.find((v) => v.id === vehicleId) ?? null;
 
+  const steps = job.data?.steps ?? [];
+  const isJobActive = job.data?.status !== 'completed';
+  const activeIndex = isJobActive ? steps.findIndex((s) => !s.done) : -1;
+
   return (
     <Screen>
       <AppHeader title="Live Status" subtitle={vehicle ? `${vehicle.name} · ${vehicle.registrationNumber}` : undefined} />
@@ -48,7 +53,13 @@ export default function CleaningStatus() {
         <>
           {/* Ring */}
           <View style={styles.ringWrap}>
-            <ProgressRing progress={job.data.progress} size={180} strokeWidth={10} sublabel={statusMeta[job.data.status].label} />
+            <ProgressRing
+              progress={job.data.progress}
+              size={180}
+              strokeWidth={10}
+              sublabel={statusMeta[job.data.status].label}
+              pulsing={job.data.status === 'cleaning'}
+            />
             <Text style={styles.eta}>
               Estimated completion: <Text style={styles.etaStrong}>{job.data.estimatedEnd}</Text>
             </Text>
@@ -96,13 +107,15 @@ export default function CleaningStatus() {
           {/* Timeline */}
           <Text style={styles.sectionTitle}>Progress Timeline</Text>
           <Card>
-            {job.data.steps.map((step, i) => (
+            {steps.map((step, i) => (
               <TimelineStep
                 key={step.label}
                 label={step.label}
                 time={step.time}
                 done={step.done}
-                last={i === (job.data?.steps.length ?? 0) - 1}
+                active={i === activeIndex}
+                last={i === steps.length - 1}
+                entering={FadeInDown.delay(100 + i * 80).springify().damping(15)}
               />
             ))}
           </Card>

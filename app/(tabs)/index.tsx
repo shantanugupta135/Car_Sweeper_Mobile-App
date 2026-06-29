@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -15,7 +15,6 @@ import { VehicleSwitcher } from '@/components/VehicleSwitcher';
 import { NotificationBell } from '@/components/NotificationBell';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/context/AuthContext';
-import { useReveal } from '@/hooks/useReveal';
 import {
   cleaningService,
   historyService,
@@ -24,14 +23,12 @@ import {
   statsService,
   vehicleService,
 } from '@/services';
-import { colors, fonts, statusMeta } from '@/constants/theme';
+import { colors, fonts, radius, statusMeta } from '@/constants/theme';
 
 export default function Home() {
   const router = useRouter();
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const heroReveal = useReveal(0);
-  const statsReveal = useReveal(80);
 
   const vehicles = useApi(() => vehicleService.list());
   const stats = useApi(() => statsService.getMonthlyStats());
@@ -116,13 +113,13 @@ export default function Home() {
   return (
     <Screen tabBarClearance>
       {/* Header */}
-      <View style={styles.headerRow}>
+      <Animated.View entering={FadeInDown.duration(300)} style={styles.headerRow}>
         <View>
           <Text style={styles.greetLabel}>CARSGLOW</Text>
           <Text style={styles.greeting}>Hi {user?.name.split(' ')[0] ?? 'there'}</Text>
         </View>
         <NotificationBell unread={unread.data ?? 0} onPress={() => router.push('/notifications')} />
-      </View>
+      </Animated.View>
 
       {/* Paused banner */}
       {schedule.data?.isPaused && (
@@ -138,7 +135,7 @@ export default function Home() {
 
       {/* CRED-style status statement */}
       {selected && (
-        <Text style={styles.statement}>
+        <Animated.Text entering={FadeInDown.delay(80).duration(300)} style={styles.statement}>
           {job.data ? (
             <>
               Your <Text style={styles.statementHi}>{selected.name}</Text> is being cleaned right now.
@@ -148,57 +145,69 @@ export default function Home() {
               Your <Text style={styles.statementHi}>{selected.name}</Text> is ready for the day.
             </>
           )}
-        </Text>
+        </Animated.Text>
       )}
 
       {/* Hero card */}
       {selected && (
-        <Animated.View style={heroReveal}>
-        <GradientCard
-          onPress={() =>
-            router.push({ pathname: '/cleaning-status', params: { vehicleId: selected.id } })
-          }
-          accessibilityLabel={`${selected.name} cleaning status`}
-          style={styles.hero}
-        >
-          <View style={styles.heroRow}>
-            <View style={styles.heroLeft}>
-              {meta ? (
-                <Badge label={meta.label} tone="primary" icon={meta.icon} />
+        <Animated.View entering={FadeInDown.delay(160).duration(300)}>
+          <GradientCard
+            onPress={() =>
+              router.push({ pathname: '/cleaning-status', params: { vehicleId: selected.id } })
+            }
+            accessibilityLabel={`${selected.name} cleaning status`}
+            style={styles.hero}
+          >
+            <View style={styles.heroRow}>
+              <View style={styles.heroLeft}>
+                {meta ? (
+                  <Badge
+                    label={meta.label}
+                    tone={meta.tone}
+                    icon={meta.icon}
+                    pulse={job.data?.status === 'cleaning' || job.data?.status === 'waiting'}
+                  />
+                ) : (
+                  <Badge label="No wash today" tone="neutral" icon="weather-night" />
+                )}
+                <Text style={styles.heroName}>{selected.name}</Text>
+                <Text style={styles.heroPlate}>{selected.registrationNumber}</Text>
+              </View>
+              {job.data ? (
+                <ProgressRing
+                  progress={job.data.progress}
+                  size={96}
+                  onCard
+                  sublabel="done"
+                  pulsing={job.data.status === 'cleaning'}
+                />
               ) : (
-                <Badge label="No wash today" tone="neutral" icon="weather-night" />
+                <ProgressRing
+                  progress={selected.healthScore}
+                  size={96}
+                  onCard
+                  label={`${selected.healthScore}`}
+                  sublabel="health"
+                />
               )}
-              <Text style={styles.heroName}>{selected.name}</Text>
-              <Text style={styles.heroPlate}>{selected.registrationNumber}</Text>
             </View>
-            {job.data ? (
-              <ProgressRing progress={job.data.progress} size={96} onCard sublabel="done" />
-            ) : (
-              <ProgressRing
-                progress={selected.healthScore}
-                size={96}
-                onCard
-                label={`${selected.healthScore}`}
-                sublabel="health"
-              />
-            )}
-          </View>
-          <View style={styles.heroFooter}>
-            <Text style={styles.heroFooterText}>
-              {job.data ? `Cleaner: ${job.data.cleaner.name}` : `Next clean ${stats.data?.nextCleanDay ?? ''} ${stats.data?.nextCleanTime ?? ''}`}
-            </Text>
-            <Text style={styles.heroFooterText}>
-              {job.data ? `ETA ${job.data.estimatedEnd} ›` : 'View details ›'}
-            </Text>
-          </View>
-        </GradientCard>
+            <View style={styles.heroFooter}>
+              <Text style={styles.heroFooterText}>
+                {job.data ? `Cleaner: ${job.data.cleaner.name}` : `Next clean ${stats.data?.nextCleanDay ?? ''} ${stats.data?.nextCleanTime ?? ''}`}
+              </Text>
+              <Text style={styles.heroFooterText}>
+                {job.data ? `ETA ${job.data.estimatedEnd} ›` : 'View details ›'}
+              </Text>
+            </View>
+          </GradientCard>
         </Animated.View>
       )}
 
       {/* Stats grid */}
-      <Animated.View style={[styles.grid, statsReveal]}>
-        <StatTile icon="clock-outline" label="Next Clean" value={stats.data?.nextCleanTime ?? '—'} sublabel={stats.data?.nextCleanDay ?? ''} tone="accent" />
+      <View style={styles.grid}>
+        <StatTile entering={FadeInDown.delay(240).duration(300)} icon="clock-outline" label="Next Clean" value={stats.data?.nextCleanTime ?? '—'} sublabel={stats.data?.nextCleanDay ?? ''} tone="accent" />
         <StatTile
+          entering={FadeInDown.delay(300).duration(300)}
           icon="star"
           label="Rating"
           value={`${stats.data?.avgRating ?? '—'}/5`}
@@ -206,35 +215,45 @@ export default function Home() {
           tone="warning"
           onPress={() => router.push('/(tabs)/history')}
         />
-        <StatTile icon="water" label="This Month" value={`${stats.data?.washesThisMonth ?? '—'}`} sublabel={`${stats.data?.missedThisMonth ?? 0} missed`} tone="primary" />
-        <StatTile icon="trending-up" label="Streak" value={`${stats.data?.streakDays ?? '—'} days`} sublabel="Keep it going!" tone="success" />
-      </Animated.View>
+        <StatTile entering={FadeInDown.delay(360).duration(300)} icon="water" label="This Month" value={`${stats.data?.washesThisMonth ?? '—'}`} sublabel={`${stats.data?.missedThisMonth ?? 0} missed`} tone="primary" />
+        <StatTile entering={FadeInDown.delay(420).duration(300)} icon="trending-up" label="Streak" value={`${stats.data?.streakDays ?? '—'} days`} sublabel="Keep it going!" tone="success" />
+      </View>
 
       {/* Recent activity */}
-      <View style={styles.sectionRow}>
+      <Animated.View entering={FadeInDown.delay(480).duration(300)} style={styles.sectionRow}>
         <Text style={styles.sectionTitle}>Recent Activity</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="View all history" onPress={() => router.push('/(tabs)/history')} hitSlop={8}>
           <Text style={styles.sectionLink}>View All ›</Text>
         </Pressable>
-      </View>
-      {(recent.data ?? []).slice(0, 3).map((r) => (
-        <Card key={r.id} style={styles.activityRow} onPress={() => router.push('/(tabs)/history')} accessibilityLabel={`${r.type} on ${r.dateIso}`}>
-          <View style={[styles.activityIcon, r.status === 'completed' ? styles.activityDone : styles.activityMissed]}>
-            <MaterialCommunityIcons
-              name={r.status === 'completed' ? 'car-wash' : 'close-circle-outline'}
-              size={18}
-              color={r.status === 'completed' ? colors.success : colors.danger}
-            />
-          </View>
-          <View style={styles.activityBody}>
-            <Text style={styles.activityTitle}>{r.type}</Text>
-            <Text style={styles.activitySub}>
-              {r.dateIso} at {r.time}
-            </Text>
-          </View>
-          <Badge label={r.status === 'completed' ? 'Done' : 'Missed'} tone={r.status === 'completed' ? 'success' : 'danger'} />
-        </Card>
-      ))}
+      </Animated.View>
+      {(recent.data ?? []).length === 0 ? (
+        <Text style={styles.noActivityText}>No recent cleans for this vehicle.</Text>
+      ) : (
+        (recent.data ?? []).slice(0, 5).map((r, i) => (
+          <Card
+            key={r.id}
+            entering={FadeInDown.delay(540 + i * 50).duration(300)}
+            style={styles.activityRow}
+            onPress={() => router.push('/(tabs)/history')}
+            accessibilityLabel={`${r.type} on ${r.dateIso}`}
+          >
+            <View style={[styles.activityIcon, r.status === 'completed' ? styles.activityDone : styles.activityMissed]}>
+              <MaterialCommunityIcons
+                name={r.status === 'completed' ? 'car-wash' : 'close-circle-outline'}
+                size={18}
+                color={r.status === 'completed' ? colors.success : colors.danger}
+              />
+            </View>
+            <View style={styles.activityBody}>
+              <Text style={styles.activityTitle}>{r.type}</Text>
+              <Text style={styles.activitySub}>
+                {r.dateIso} at {r.time}
+              </Text>
+            </View>
+            <Badge label={r.status === 'completed' ? 'Done' : 'Missed'} tone={r.status === 'completed' ? 'success' : 'danger'} />
+          </Card>
+        ))
+      )}
     </Screen>
   );
 }
@@ -286,4 +305,15 @@ const styles = StyleSheet.create({
   activityBody: { flex: 1 },
   activityTitle: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
   activitySub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, marginTop: 1 },
+  noActivityText: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: 20,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
 });

@@ -14,7 +14,10 @@ export default function Index() {
   }, []);
 
   if (onboarded === null) return null;
-  if (user) return <Redirect href="/(tabs)" />;
+  if (user) {
+    if (user.role === 'cleaner') return <Redirect href="/(cleaner-tabs)" />;
+    return <Redirect href="/(tabs)" />;
+  }
   if (!onboarded) return <Redirect href="/onboarding" />;
   return <Redirect href="/(auth)/login" />;
 }

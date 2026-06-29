@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { OnboardingSlide } from '@/components/OnboardingSlide';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, fonts, radius } from '@/constants/theme';
@@ -31,8 +32,16 @@ export default function Onboarding() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<Animated.ScrollView>(null);
   const last = page === SLIDES.length - 1;
+
+  const scrollX = useSharedValue(0);
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollX.value = event.contentOffset.x;
+    },
+  });
 
   const finish = async () => {
     await AsyncStorage.setItem(ONBOARDED_KEY, '1');
@@ -55,18 +64,27 @@ export default function Onboarding() {
           <Text style={styles.skip}>Skip</Text>
         </Pressable>
       </View>
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
         style={styles.flex}
       >
-        {SLIDES.map((s) => (
-          <OnboardingSlide key={s.title} icon={s.icon} title={s.title} body={s.body} />
+        {SLIDES.map((s, i) => (
+          <OnboardingSlide
+            key={s.title}
+            index={i}
+            scrollX={scrollX}
+            icon={s.icon}
+            title={s.title}
+            body={s.body}
+          />
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
       <View style={styles.dots}>
         {SLIDES.map((_, i) => (
           <View key={i} style={[styles.dot, i === page && styles.dotActive]} />

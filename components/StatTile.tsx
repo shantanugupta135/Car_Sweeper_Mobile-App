@@ -11,12 +11,13 @@ interface StatTileProps {
   sublabel: string;
   tone?: Tone;
   onPress?: () => void;
+  entering?: any;
 }
 
-export function StatTile({ icon, label, value, sublabel, tone = 'primary', onPress }: StatTileProps) {
+export function StatTile({ icon, label, value, sublabel, tone = 'primary', onPress, entering }: StatTileProps) {
   const { fg, bg } = toneColors[tone];
   return (
-    <Card onPress={onPress} style={styles.tile} accessibilityLabel={`${label}: ${value}, ${sublabel}`}>
+    <Card onPress={onPress} style={styles.tile} accessibilityLabel={`${label}: ${value}, ${sublabel}`} entering={entering}>
       <View style={[styles.iconWrap, { backgroundColor: bg }]}>
         <MaterialCommunityIcons name={icon} size={20} color={fg} />
       </View>

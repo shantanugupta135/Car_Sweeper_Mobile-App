@@ -20,7 +20,12 @@ interface VehicleSwitcherProps {
 export function VehicleSwitcher({ vehicles, selectedId, onSelect }: VehicleSwitcherProps) {
   if (vehicles.length < 2) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.scroll}
+      contentContainerStyle={styles.row}
+    >
       {vehicles.map((v) => {
         const selected = v.id === selectedId;
         return (
@@ -46,7 +51,8 @@ export function VehicleSwitcher({ vehicles, selectedId, onSelect }: VehicleSwitc
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, paddingVertical: 4 },
+  scroll: { marginHorizontal: -20 },
+  row: { gap: 8, paddingHorizontal: 20, paddingVertical: 4 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
