@@ -71,7 +71,7 @@ export default function Profile() {
         </View>
       </Card>
 
-      <Text style={styles.sectionTitle}>Today's Wash Activity</Text>
+      <Text style={styles.sectionTitle}>{"Today's Wash Activity"}</Text>
 
       {loading ? (
         <View style={styles.center}>
