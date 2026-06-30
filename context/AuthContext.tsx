@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '@/services';
-import type { SignupInput, User } from '@/types/api';
+import type { User } from '@/types/api';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<string | null>;
-  signup: (input: SignupInput) => Promise<string | null>;
+  sendOtp: (phone: string) => Promise<string | null>;
+  verifyOtp: (phone: string, otp: string) => Promise<{ error: string | null; isNewUser: boolean }>;
+  googleLogin: () => Promise<{ error: string | null; isNewUser: boolean }>;
+  completeOnboarding: (userUpdates: Partial<User>) => Promise<string | null>;
   logout: () => Promise<void>;
 }
 
@@ -27,14 +29,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       loading,
-      async login(email, password) {
-        const res = await authService.login(email, password);
+      async sendOtp(phone) {
+        const res = await authService.sendOtp(phone);
         if (res.error) return res.error.message;
-        setUser(res.data.user);
         return null;
       },
-      async signup(input) {
-        const res = await authService.signup(input);
+      async verifyOtp(phone, otp) {
+        const res = await authService.verifyOtp(phone, otp);
+        if (res.error) return { error: res.error.message, isNewUser: false };
+        setUser(res.data.session.user);
+        return { error: null, isNewUser: res.data.isNewUser };
+      },
+      async googleLogin() {
+        const res = await authService.googleLogin();
+        if (res.error) return { error: res.error.message, isNewUser: false };
+        setUser(res.data.session.user);
+        return { error: null, isNewUser: res.data.isNewUser };
+      },
+      async completeOnboarding(userUpdates) {
+        const res = await authService.completeOnboarding(userUpdates);
         if (res.error) return res.error.message;
         setUser(res.data.user);
         return null;

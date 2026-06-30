@@ -30,38 +30,60 @@ function initialsOf(name: string): string {
 }
 
 export const mockAuthService: AuthService = {
-  async login(email, password) {
+  async sendOtp(phone) {
     await delay();
-    if (!EMAIL_RE.test(email)) return fail('invalid_email', 'Enter a valid email address.');
-    if (password.length < 6) return fail('weak_password', 'Password must be at least 6 characters.');
-    const user: User = { ...seedUser, email };
-    const session: Session = { token: `mock-${Date.now()}`, user };
-    await AsyncStorage.multiSet([
-      [TOKEN_KEY, session.token],
-      [USER_KEY, JSON.stringify(user)],
-    ]);
-    return ok(session);
+    if (phone.replace(/\D/g, '').length !== 10) return fail('invalid_phone', 'Enter a valid 10-digit phone number.');
+    return ok(true);
   },
-  async signup(input) {
+  async verifyOtp(phone, otp) {
     await delay();
-    if (!input.name.trim()) return fail('invalid_name', 'Enter your name.');
-    if (!EMAIL_RE.test(input.email)) return fail('invalid_email', 'Enter a valid email address.');
-    if (input.phone.replace(/\D/g, '').length < 10) return fail('invalid_phone', 'Enter a valid 10-digit mobile number.');
-    if (input.password.length < 6) return fail('weak_password', 'Password must be at least 6 characters.');
-    const user: User = {
-      ...seedUser,
+    if (otp !== '123456') return fail('invalid_otp', 'Invalid OTP. Use 123456.');
+    const cleanPhone = phone.replace(/\D/g, '');
+    const isCleaner = cleanPhone === '9930055667';
+    
+    // For demonstration, let's treat any number other than the two mock numbers as a new user.
+    const isNewUser = cleanPhone !== '9930055667' && cleanPhone !== '9820012345';
+
+    const user: User = { 
+      ...seedUser, 
       id: `usr-${Date.now()}`,
-      name: input.name.trim(),
-      email: input.email,
-      phone: input.phone,
-      avatarInitials: initialsOf(input.name),
+      phone: cleanPhone,
+      email: isCleaner ? 'cleaner@example.com' : (isNewUser ? '' : 'owner@example.com'),
+      name: isNewUser ? 'New User' : (isCleaner ? 'Rajesh Kumar' : 'Aarav Kapoor'),
+      role: isCleaner ? 'cleaner' : 'owner'
     };
     const session: Session = { token: `mock-${Date.now()}`, user };
     await AsyncStorage.multiSet([
       [TOKEN_KEY, session.token],
       [USER_KEY, JSON.stringify(user)],
     ]);
-    return ok(session);
+    return ok({ session, isNewUser });
+  },
+  async googleLogin() {
+    await delay();
+    // Simulate a Google login that usually implies a new user for this flow demonstration
+    const isNewUser = true;
+    const user: User = { 
+      ...seedUser, 
+      id: `usr-${Date.now()}`,
+      name: 'Google User',
+      email: 'google@example.com',
+      role: 'owner'
+    };
+    const session: Session = { token: `mock-google-${Date.now()}`, user };
+    await AsyncStorage.multiSet([
+      [TOKEN_KEY, session.token],
+      [USER_KEY, JSON.stringify(user)],
+    ]);
+    return ok({ session, isNewUser });
+  },
+  async completeOnboarding(userUpdates) {
+    await delay();
+    const rawUser = await AsyncStorage.getItem(USER_KEY);
+    if (!rawUser) return fail('no_session', 'Not logged in');
+    const user: User = { ...JSON.parse(rawUser), ...userUpdates };
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
+    return ok({ token: `mock-update-${Date.now()}`, user });
   },
   async logout() {
     try {

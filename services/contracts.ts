@@ -20,10 +20,12 @@ import type {
 } from '@/types/api';
 
 export interface AuthService {
-  login(email: string, password: string): Promise<ApiResult<Session>>;
-  signup(input: SignupInput): Promise<ApiResult<Session>>;
+  sendOtp(phone: string): Promise<ApiResult<boolean>>;
+  verifyOtp(phone: string, otp: string): Promise<ApiResult<{ session: Session; isNewUser: boolean }>>;
+  googleLogin(): Promise<ApiResult<{ session: Session; isNewUser: boolean }>>;
   logout(): Promise<void>;
   restoreSession(): Promise<Session | null>;
+  completeOnboarding(userUpdates: Partial<User>): Promise<ApiResult<Session>>;
 }
 
 export interface VehicleService {

@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,33 +8,67 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { useAuth } from '@/context/AuthContext';
 import { colors, fonts, radius } from '@/constants/theme';
 
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
-
 export default function Login() {
   const router = useRouter();
-  const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const { sendOtp, verifyOtp, googleLogin } = useAuth();
+  
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const validateEmail = () => setEmailError(EMAIL_RE.test(email) ? null : 'Enter a valid email address.');
-  const validatePassword = () => setPasswordError(password.length >= 6 ? null : 'At least 6 characters.');
+  const validatePhone = () => setPhoneError(phone.replace(/\D/g, '').length === 10 ? null : 'Enter a valid 10-digit number.');
+  const validateOtp = () => setOtpError(otp.length === 6 ? null : 'Enter the 6-digit OTP.');
 
-  const submit = async () => {
-    validateEmail();
-    validatePassword();
-    if (!EMAIL_RE.test(email) || password.length < 6) return;
+  const handleSendOtp = async () => {
+    validatePhone();
+    if (phone.replace(/\D/g, '').length !== 10) return;
     setSubmitting(true);
     setFormError(null);
-    const err = await login(email, password);
+    const err = await sendOtp(phone);
     setSubmitting(false);
     if (err) {
       setFormError(err);
     } else {
-      router.replace('/(tabs)');
+      setStep('otp');
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    validateOtp();
+    if (otp.length !== 6) return;
+    setSubmitting(true);
+    setFormError(null);
+    const { error, isNewUser } = await verifyOtp(phone, otp);
+    setSubmitting(false);
+    if (error) {
+      setFormError(error);
+    } else {
+      if (isNewUser) {
+        router.replace('/(setup)');
+      } else {
+        router.replace('/(tabs)');
+      }
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setSubmitting(true);
+    setFormError(null);
+    const { error, isNewUser } = await googleLogin();
+    setSubmitting(false);
+    if (error) {
+      setFormError(error);
+    } else {
+      if (isNewUser) {
+        router.replace('/(setup)');
+      } else {
+        router.replace('/(tabs)');
+      }
     }
   };
 
@@ -49,40 +83,57 @@ export default function Login() {
           <Text style={styles.tagline}>Daily doorstep car care</Text>
         </View>
 
-        <TextField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          onBlur={validateEmail}
-          error={emailError}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          textContentType="emailAddress"
-        />
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          onBlur={validatePassword}
-          error={passwordError}
-          placeholder="••••••"
-          secure
-          autoComplete="password"
-          textContentType="password"
-        />
+        {step === 'phone' ? (
+          <>
+            <TextField
+              label="Phone Number"
+              value={phone}
+              onChangeText={setPhone}
+              onBlur={validatePhone}
+              error={phoneError}
+              placeholder="10-digit mobile number"
+              keyboardType="phone-pad"
+              autoCapitalize="none"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+            />
+            {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+            <PrimaryButton title="Send OTP" onPress={handleSendOtp} loading={submitting} />
+          </>
+        ) : (
+          <>
+            <Text style={styles.contextText}>OTP sent to {phone}</Text>
+            <TextField
+              label="OTP"
+              value={otp}
+              onChangeText={setOtp}
+              onBlur={validateOtp}
+              error={otpError}
+              placeholder="123456"
+              keyboardType="number-pad"
+              autoComplete="sms-otp"
+              textContentType="oneTimeCode"
+            />
+            {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+            <PrimaryButton title="Verify OTP" onPress={handleVerifyOtp} loading={submitting} />
+            <View style={styles.switchRow}>
+              <Text style={styles.switchText} onPress={() => setStep('phone')}>Change Phone Number</Text>
+            </View>
+          </>
+        )}
 
-        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+        {step === 'phone' && (
+          <View style={styles.socialContainer}>
+            <Text style={styles.orText}>OR</Text>
+            <PrimaryButton 
+              title="Continue with Google" 
+              onPress={handleGoogleLogin} 
+              loading={submitting} 
+              icon="google" 
+            />
+          </View>
+        )}
 
-        <PrimaryButton title="Log In" onPress={submit} loading={submitting} />
-
-        <View style={styles.switchRow}>
-          <Text style={styles.switchText}>New to CarsGlow? </Text>
-          <Link href="/(auth)/signup" style={styles.switchLink}>
-            Create account
-          </Link>
-        </View>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -102,8 +153,10 @@ const styles = StyleSheet.create({
   },
   brand: { fontFamily: fonts.extraBold, fontSize: 28, color: colors.text },
   tagline: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted, marginTop: 4 },
+  contextText: { fontFamily: fonts.regular, fontSize: 14, color: colors.text, marginBottom: 16, textAlign: 'center' },
   formError: { fontFamily: fonts.regular, fontSize: 13, color: colors.danger, marginBottom: 12, textAlign: 'center' },
   switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
-  switchText: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted },
-  switchLink: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
+  switchText: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
+  socialContainer: { marginTop: 32, borderTopWidth: 1, borderTopColor: colors.borderWarm, paddingTop: 32 },
+  orText: { position: 'absolute', top: -10, alignSelf: 'center', backgroundColor: colors.background, paddingHorizontal: 8, color: colors.textMuted, fontFamily: fonts.semiBold },
 });
