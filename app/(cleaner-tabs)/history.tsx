@@ -56,7 +56,7 @@ export default function History() {
         completedJobs.map((job) => {
           const isPendingSync = job.status === 'failed_sync';
           return (
-            <Card key={job.id} style={styles.row}>
+            <Card key={job.id} style={styles.row} theme="light">
               <View style={styles.rowTop}>
                 <View style={styles.rowBody}>
                   <Text style={styles.vehicle}>{job.vehicleName}</Text>

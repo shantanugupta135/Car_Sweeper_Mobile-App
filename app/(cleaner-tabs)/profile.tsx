@@ -52,7 +52,7 @@ export default function Profile() {
       <AppHeader title="Profile" backable={false} theme="light" />
 
       {/* User Card */}
-      <Card style={styles.profileCard}>
+      <Card style={styles.profileCard} theme="light">
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{user.avatarInitials || 'C'}</Text>
         </View>
@@ -79,15 +79,15 @@ export default function Profile() {
         </View>
       ) : (
         <View style={styles.statsGrid}>
-          <Card style={styles.statBox}>
+          <Card style={styles.statBox} theme="light">
             <Text style={styles.statNum}>{stats.total}</Text>
             <Text style={styles.statLabel}>Assigned</Text>
           </Card>
-          <Card style={styles.statBox}>
+          <Card style={styles.statBox} theme="light">
             <Text style={[styles.statNum, { color: colors.success }]}>{stats.completed}</Text>
             <Text style={styles.statLabel}>Washed</Text>
           </Card>
-          <Card style={styles.statBox}>
+          <Card style={styles.statBox} theme="light">
             <Text style={[styles.statNum, { color: colors.warning }]}>{stats.total - stats.completed}</Text>
             <Text style={styles.statLabel}>Pending</Text>
           </Card>

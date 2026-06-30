@@ -6,7 +6,7 @@ import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { cleanerService } from '@/services';
 import type { CleanerSocietyTask } from '@/types/api';
-import { lightColors as colors, fonts, shadow, radius } from '@/constants/theme';
+import { lightColors as colors, fonts, lightShadow as shadow, radius } from '@/constants/theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const OFFLINE_MODE_KEY = 'carsglow_mock_offline';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { colors, radius, shadow } from '@/constants/theme';
+import { colors, lightColors, shadow, lightShadow, radius } from '@/constants/theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -11,16 +11,29 @@ interface CardProps {
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   entering?: any;
+  theme?: 'dark' | 'light';
 }
 
-export function Card({ children, onPress, style, accessibilityLabel, entering }: CardProps) {
+export function Card({ children, onPress, style, accessibilityLabel, entering, theme = 'dark' }: CardProps) {
   const scale = useSharedValue(1);
+  const currentColors = theme === 'light' ? lightColors : colors;
+  const currentShadow = theme === 'light' ? lightShadow : shadow;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
-  if (!onPress) return <Animated.View entering={entering} style={[styles.card, style]}>{children}</Animated.View>;
+  const cardStyles = [
+    styles.card,
+    {
+      backgroundColor: currentColors.surface,
+      borderColor: currentColors.border,
+      ...currentShadow.card,
+    },
+    style,
+  ];
+
+  if (!onPress) return <Animated.View entering={entering} style={cardStyles}>{children}</Animated.View>;
 
   return (
     <AnimatedPressable
@@ -34,7 +47,7 @@ export function Card({ children, onPress, style, accessibilityLabel, entering }:
         scale.value = withSpring(1, { damping: 25, stiffness: 350 });
       }}
       entering={entering}
-      style={[styles.card, style, animatedStyle]}
+      style={[cardStyles, animatedStyle]}
     >
       {children}
     </AnimatedPressable>
@@ -43,11 +56,8 @@ export function Card({ children, onPress, style, accessibilityLabel, entering }:
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: 16,
-    ...shadow.card,
   },
 });
