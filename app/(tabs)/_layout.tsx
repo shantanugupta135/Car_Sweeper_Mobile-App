@@ -15,6 +15,7 @@ function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: ke
 export default function TabLayout() {
   return (
     <Tabs
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
