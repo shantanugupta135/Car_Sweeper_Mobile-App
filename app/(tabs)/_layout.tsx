@@ -75,6 +75,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.strokeStrong,
+    paddingHorizontal: 16,
     ...shadow.card,
   },
   item: { 
