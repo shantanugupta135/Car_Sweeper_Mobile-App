@@ -33,7 +33,7 @@ function RootNavigator() {
           await AsyncStorage.setItem(LANGUAGE_KEY, defaultLang);
           await i18n.changeLanguage(defaultLang);
         }
-      } catch (err) {
+      } catch {
         // best effort
       }
     };

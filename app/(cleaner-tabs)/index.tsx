@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { SectionList, Text, StyleSheet, TouchableOpacity, View, ActivityIndicator, Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
@@ -12,6 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 const OFFLINE_MODE_KEY = 'carsglow_mock_offline';
 
 export default function Tasks() {
+  const { t } = useTranslation();
   const [tasks, setTasks] = useState<CleanerSocietyTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -93,7 +95,7 @@ export default function Tasks() {
   if (loading && tasks.length === 0) {
     return (
       <Screen scroll={false} theme="light">
-        <AppHeader title="Today's Tasks" backable={false} theme="light" />
+        <AppHeader title={t('cleanerTasks.title')} backable={false} theme="light" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -103,13 +105,13 @@ export default function Tasks() {
 
   return (
     <Screen scroll={false} theme="light">
-      <AppHeader title="Today's Tasks" backable={false} theme="light" />
+      <AppHeader title={t('cleanerTasks.title')} backable={false} theme="light" />
       
       {/* Daily Progress Dashboard */}
       <View style={styles.dashboard}>
         <View style={styles.dashRow}>
           <View>
-            <Text style={styles.dashProgressTitle}>Daily Progress</Text>
+            <Text style={styles.dashProgressTitle}>{t('cleanerTasks.subtitle')}</Text>
             <Text style={styles.dashProgressText}>
               {completedWashes + pendingSyncCount} / {totalWashes} Washed
             </Text>
