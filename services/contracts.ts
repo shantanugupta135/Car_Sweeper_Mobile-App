@@ -17,6 +17,8 @@ import type {
   UserSubscription,
   Vehicle,
   WashPhotoSet,
+  CleanerJob,
+  CleanerSocietyTask,
 } from '@/types/api';
 
 export interface AuthService {
@@ -72,4 +74,12 @@ export interface ScheduleService {
   pause(fromIso: string, untilIso: string): Promise<ApiResult<ScheduleState>>;
   resume(): Promise<ApiResult<ScheduleState>>;
   setPreferredSlot(slot: TimeSlot): Promise<ApiResult<ScheduleState>>;
+}
+
+export interface CleanerService {
+  getTasks(): Promise<ApiResult<CleanerSocietyTask[]>>;
+  saveDraft(jobId: string, updates: Partial<CleanerJob>): Promise<ApiResult<void>>;
+  getDraft(jobId: string): Promise<ApiResult<Partial<CleanerJob> | null>>;
+  completeJob(jobId: string): Promise<ApiResult<boolean>>;
+  syncOfflineJobs(): Promise<ApiResult<{ successCount: number }>>;
 }

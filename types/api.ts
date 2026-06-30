@@ -168,3 +168,22 @@ export interface ScheduleState {
   pausedUntilIso?: string;
   isPaused: boolean;
 }
+
+export interface CleanerJob {
+  id: string;
+  vehicleName: string;
+  plate: string;
+  slot: string;
+  societyName: string;
+  requiresInterior: boolean;
+  keyStatus?: 'guard' | 'cleaner' | 'not_handed_over';
+  stepsDone: Record<string, boolean>;
+  beforeUri: string | null;
+  afterUri: string | null;
+  status: 'pending' | 'completed' | 'syncing' | 'failed_sync';
+}
+
+export interface CleanerSocietyTask {
+  title: string;
+  data: CleanerJob[];
+}

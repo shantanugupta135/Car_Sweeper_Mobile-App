@@ -8,6 +8,7 @@ import {
   mockStatsService,
   mockSubscriptionService,
   mockVehicleService,
+  mockCleanerService,
 } from './mock/services';
 
 const mode = process.env.EXPO_PUBLIC_API_MODE ?? 'mock';
@@ -27,3 +28,4 @@ export const feedbackService = mockFeedbackService;
 export const statsService = mockStatsService;
 export const notificationService = mockNotificationService;
 export const scheduleService = mockScheduleService;
+export const cleanerService = mockCleanerService;

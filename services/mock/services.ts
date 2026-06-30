@@ -9,8 +9,9 @@ import type {
   StatsService,
   SubscriptionService,
   VehicleService,
+  CleanerService,
 } from '@/services/contracts';
-import type { Session, User, Vehicle } from '@/types/api';
+import type { Session, User, Vehicle, CleanerJob, CleanerSocietyTask } from '@/types/api';
 import { complaintIssues, seedPlans, seedStats, seedUser, societies } from './seed';
 import { delay, fail, getDb, mutateDb, ok } from './store';
 
@@ -290,4 +291,175 @@ export const mockScheduleService: ScheduleService = {
     });
     return ok(db.schedule);
   },
+};
+
+const MOCK_JOBS_KEY = 'carsglow_cleaner_jobs';
+const OFFLINE_MODE_KEY = 'carsglow_mock_offline';
+
+const DEFAULT_CLEANER_JOBS: CleanerJob[] = [
+  {
+    id: 'job1',
+    vehicleName: 'Honda Civic',
+    plate: 'KA01AB1234',
+    slot: 'A-12',
+    societyName: 'Sunnyville Society',
+    requiresInterior: true,
+    keyStatus: 'guard',
+    stepsDone: { ext: false, int: false, tire: false },
+    beforeUri: null,
+    afterUri: null,
+    status: 'pending'
+  },
+  {
+    id: 'job2',
+    vehicleName: 'Hyundai Creta',
+    plate: 'KA05XY9876',
+    slot: 'B-34',
+    societyName: 'Prestige Park',
+    requiresInterior: false,
+    stepsDone: { ext: false, int: false, tire: false },
+    beforeUri: null,
+    afterUri: null,
+    status: 'pending'
+  },
+  {
+    id: 'job3',
+    vehicleName: 'Tesla Model 3',
+    plate: 'KA03ZZ5555',
+    slot: 'C-08',
+    societyName: 'Sunnyville Society',
+    requiresInterior: true,
+    keyStatus: 'guard',
+    stepsDone: { ext: true, int: true, tire: true },
+    beforeUri: 'https://images.unsplash.com/photo-1563720223185-11003d516935',
+    afterUri: 'https://images.unsplash.com/photo-1563720223185-11003d516935',
+    status: 'completed'
+  }
+];
+
+export const mockCleanerService: CleanerService = {
+  async getTasks() {
+    await delay();
+    let stored = await AsyncStorage.getItem(MOCK_JOBS_KEY);
+    let jobs: CleanerJob[];
+    if (!stored) {
+      jobs = DEFAULT_CLEANER_JOBS;
+      await AsyncStorage.setItem(MOCK_JOBS_KEY, JSON.stringify(jobs));
+    } else {
+      jobs = JSON.parse(stored);
+    }
+
+    // Merge in any draft states
+    const mergedJobs = await Promise.all(
+      jobs.map(async (job) => {
+        const draftKey = `cleaner_draft_${job.id}`;
+        const draftRaw = await AsyncStorage.getItem(draftKey);
+        if (draftRaw) {
+          const draft = JSON.parse(draftRaw);
+          return { ...job, ...draft };
+        }
+        return job;
+      })
+    );
+
+    // Group by society
+    const groups: Record<string, CleanerJob[]> = {};
+    mergedJobs.forEach((job) => {
+      if (!groups[job.societyName]) {
+        groups[job.societyName] = [];
+      }
+      groups[job.societyName].push(job);
+    });
+
+    const tasks: CleanerSocietyTask[] = Object.keys(groups).map((title) => ({
+      title,
+      data: groups[title]
+    }));
+
+    return ok(tasks);
+  },
+
+  async saveDraft(jobId, updates) {
+    const draftKey = `cleaner_draft_${jobId}`;
+    const existingRaw = await AsyncStorage.getItem(draftKey);
+    const existing = existingRaw ? JSON.parse(existingRaw) : {};
+    const updated = { ...existing, ...updates };
+    await AsyncStorage.setItem(draftKey, JSON.stringify(updated));
+    return ok(undefined);
+  },
+
+  async getDraft(jobId) {
+    const draftKey = `cleaner_draft_${jobId}`;
+    const draftRaw = await AsyncStorage.getItem(draftKey);
+    return ok(draftRaw ? JSON.parse(draftRaw) : null);
+  },
+
+  async completeJob(jobId) {
+    await delay();
+    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === 'true';
+
+    // Fetch the draft to get current progress
+    const draftKey = `cleaner_draft_${jobId}`;
+    const draftRaw = await AsyncStorage.getItem(draftKey);
+    const draft = draftRaw ? JSON.parse(draftRaw) : {};
+
+    if (isOffline) {
+      // Save locally as failed_sync to represent "completed, but pending sync"
+      const updatedDraft = { ...draft, status: 'failed_sync' as const };
+      await AsyncStorage.setItem(draftKey, JSON.stringify(updatedDraft));
+      return fail('offline_error', 'Device is offline. Saved to sync later.');
+    }
+
+    // Success sync: Merge updates into MOCK_JOBS_KEY and clean up the draft
+    let stored = await AsyncStorage.getItem(MOCK_JOBS_KEY);
+    let jobs: CleanerJob[] = stored ? JSON.parse(stored) : DEFAULT_CLEANER_JOBS;
+
+    jobs = jobs.map((job) => {
+      if (job.id === jobId) {
+        return {
+          ...job,
+          ...draft,
+          status: 'completed' as const
+        };
+      }
+      return job;
+    });
+
+    await AsyncStorage.setItem(MOCK_JOBS_KEY, JSON.stringify(jobs));
+    await AsyncStorage.removeItem(draftKey); // Clear the draft since it's fully sync'd
+    return ok(true);
+  },
+
+  async syncOfflineJobs() {
+    await delay();
+    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === 'true';
+    if (isOffline) {
+      return fail('offline_error', 'Cannot sync while offline.');
+    }
+
+    let stored = await AsyncStorage.getItem(MOCK_JOBS_KEY);
+    let jobs: CleanerJob[] = stored ? JSON.parse(stored) : DEFAULT_CLEANER_JOBS;
+    let successCount = 0;
+
+    for (let i = 0; i < jobs.length; i++) {
+      const job = jobs[i];
+      const draftKey = `cleaner_draft_${job.id}`;
+      const draftRaw = await AsyncStorage.getItem(draftKey);
+      if (draftRaw) {
+        const draft = JSON.parse(draftRaw);
+        if (draft.status === 'failed_sync') {
+          jobs[i] = {
+            ...job,
+            ...draft,
+            status: 'completed' as const
+          };
+          await AsyncStorage.removeItem(draftKey);
+          successCount++;
+        }
+      }
+    }
+
+    await AsyncStorage.setItem(MOCK_JOBS_KEY, JSON.stringify(jobs));
+    return ok({ successCount });
+  }
 };
