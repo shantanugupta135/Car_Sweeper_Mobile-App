@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, interpolate, Extrapolation, SharedValue } from 'react-native-reanimated';
 import { colors, fonts, radius } from '@/constants/theme';
 
 interface OnboardingSlideProps {
@@ -9,7 +9,7 @@ interface OnboardingSlideProps {
   title: string;
   body: string;
   index: number;
-  scrollX: Animated.SharedValue<number>;
+  scrollX: SharedValue<number>;
 }
 
 export function OnboardingSlide({ icon, title, body, index, scrollX }: OnboardingSlideProps) {

@@ -19,6 +19,7 @@ import type {
   WashPhotoSet,
   CleanerJob,
   CleanerSocietyTask,
+  User,
 } from '@/types/api';
 
 export interface AuthService {
