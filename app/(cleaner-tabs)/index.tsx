@@ -6,7 +6,7 @@ import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { cleanerService } from '@/services';
 import type { CleanerSocietyTask } from '@/types/api';
-import { colors, fonts, shadow, radius } from '@/constants/theme';
+import { lightColors as colors, fonts, shadow, radius } from '@/constants/theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const OFFLINE_MODE_KEY = 'carsglow_mock_offline';
@@ -92,8 +92,8 @@ export default function Tasks() {
 
   if (loading && tasks.length === 0) {
     return (
-      <Screen>
-        <AppHeader title="Today's Tasks" />
+      <Screen scroll={false} theme="light">
+        <AppHeader title="Today's Tasks" theme="light" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -102,8 +102,8 @@ export default function Tasks() {
   }
 
   return (
-    <Screen>
-      <AppHeader title="Today's Tasks" />
+    <Screen scroll={false} theme="light">
+      <AppHeader title="Today's Tasks" theme="light" />
       
       {/* Daily Progress Dashboard */}
       <View style={styles.dashboard}>
@@ -148,6 +148,7 @@ export default function Tasks() {
       </View>
 
       <SectionList
+        style={styles.list}
         sections={tasks}
         keyExtractor={(item) => item.id}
         renderSectionHeader={({ section: { title } }) => (
@@ -206,11 +207,11 @@ export default function Tasks() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  list: { flex: 1 },
   listContent: { paddingBottom: 24 },
   dashboard: {
     backgroundColor: colors.surface,
     padding: 16,
-    marginHorizontal: 16,
     marginTop: 8,
     borderRadius: radius.lg,
     ...shadow.card,
@@ -293,12 +294,10 @@ const styles = StyleSheet.create({
     fontSize: 16, 
     fontFamily: fonts.semiBold, 
     marginVertical: 12, 
-    paddingHorizontal: 16,
     color: colors.text
   },
   card: { 
     padding: 16, 
-    marginHorizontal: 16, 
     marginBottom: 12, 
     backgroundColor: colors.surface, 
     borderRadius: radius.lg, 

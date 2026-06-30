@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius, shadow } from '@/constants/theme';
+import { lightColors as colors, fonts, radius, lightShadow as shadow } from '@/constants/theme';
 import { cleanerService } from '@/services';
 import type { CleanerJob } from '@/types/api';
 
@@ -124,8 +124,8 @@ export default function JobDetail() {
 
   if (loading || !job) {
     return (
-      <Screen>
-        <AppHeader title="Wash Details" showBack />
+      <Screen theme="light">
+        <AppHeader title="Wash Details" backable theme="light" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -134,10 +134,8 @@ export default function JobDetail() {
   }
 
   return (
-    <Screen>
-      <AppHeader title="Wash Details" showBack />
-      <ScrollView contentContainerStyle={styles.container}>
-        
+    <Screen theme="light">
+      <AppHeader title="Wash Details" backable theme="light" />
         {/* Car Details Info Block */}
         <View style={styles.infoCard}>
           <View>
@@ -175,7 +173,7 @@ export default function JobDetail() {
                 onPress={() => updateKeyStatus('not_handed_over')}
               >
                 <Text style={[styles.keyChipText, keyStatus === 'not_handed_over' && styles.keyChipTextActive]}>
-                  ⚠️ Not Handed Over
+                  ⚠️ Not Handed
                 </Text>
               </TouchableOpacity>
             </View>
@@ -241,14 +239,12 @@ export default function JobDetail() {
           )}
         </TouchableOpacity>
 
-      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  container: { padding: 16 },
   infoCard: {
     backgroundColor: colors.surface,
     padding: 16,
@@ -296,6 +292,7 @@ const styles = StyleSheet.create({
   keyChip: {
     flex: 1,
     paddingVertical: 10,
+    paddingHorizontal: 4,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -315,7 +312,8 @@ const styles = StyleSheet.create({
   keyChipText: {
     fontSize: 12,
     fontFamily: fonts.semiBold,
-    color: colors.text
+    color: colors.text,
+    textAlign: 'center'
   },
   keyChipTextActive: {
     color: colors.onPrimary
