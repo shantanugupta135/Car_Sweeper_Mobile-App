@@ -44,7 +44,14 @@ export default function Profile() {
   const confirmLogout = () => {
     Alert.alert('Log out?', 'You can log back in any time.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log Out', style: 'destructive', onPress: () => logout() },
+      { 
+        text: 'Log Out', 
+        style: 'destructive', 
+        onPress: async () => {
+          await logout();
+          router.replace('/(auth)/login');
+        } 
+      },
     ]);
   };
 
