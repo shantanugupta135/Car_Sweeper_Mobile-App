@@ -93,7 +93,7 @@ export default function Tasks() {
   if (loading && tasks.length === 0) {
     return (
       <Screen scroll={false} theme="light">
-        <AppHeader title="Today's Tasks" theme="light" />
+        <AppHeader title="Today's Tasks" backable={false} theme="light" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -103,7 +103,7 @@ export default function Tasks() {
 
   return (
     <Screen scroll={false} theme="light">
-      <AppHeader title="Today's Tasks" theme="light" />
+      <AppHeader title="Today's Tasks" backable={false} theme="light" />
       
       {/* Daily Progress Dashboard */}
       <View style={styles.dashboard}>
