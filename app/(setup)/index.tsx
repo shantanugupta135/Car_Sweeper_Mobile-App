@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { vehicleService } from '@/services';
 import { Screen } from '@/components/Screen';
@@ -17,6 +18,7 @@ const VEHICLE_TYPES = [
 
 export default function SetupIndex() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, completeOnboarding } = useAuth();
   
   const [step, setStep] = useState(1);
@@ -45,16 +47,16 @@ export default function SetupIndex() {
   }, []);
 
   const handleNextStep = () => {
-    if (!name.trim()) return setError('Please enter your name.');
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError('Please enter a valid email.');
+    if (!name.trim()) return setError(t('setup.errorName'));
+    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError(t('setup.errorEmail'));
     setError(null);
     setStep(2);
   };
 
   const handleFinish = async () => {
-    if (regNumber.trim().length < 4) return setError('Invalid registration number.');
-    if (!society) return setError('Please select a society.');
-    if (!slot) return setError('Please enter a parking slot.');
+    if (regNumber.trim().length < 4) return setError(t('setup.errorReg'));
+    if (!society) return setError(t('setup.errorSociety'));
+    if (!slot) return setError(t('setup.errorSlot'));
 
     setSubmitting(true);
     setError(null);
@@ -97,9 +99,9 @@ export default function SetupIndex() {
           {/* Visual Step Indicator Bar */}
           <View style={styles.stepIndicatorContainer}>
             <View style={styles.stepInfoRow}>
-              <Text style={styles.stepInfoLabel}>Step {step} of 2</Text>
+              <Text style={styles.stepInfoLabel}>{t('setup.stepInfo', { step })}</Text>
               <Text style={styles.stepInfoTitle}>
-                {step === 1 ? 'Personal Profile' : 'Vehicle Details'}
+                {step === 1 ? t('setup.personalTitle') : t('setup.vehicleTitle')}
               </Text>
             </View>
             <View style={styles.progressBarBg}>
@@ -108,20 +110,20 @@ export default function SetupIndex() {
           </View>
 
           <Text style={styles.headerTitle}>
-            {step === 1 ? 'Tell us about yourself' : 'Add your first vehicle'}
+            {step === 1 ? t('setup.title') : t('setup.titleVehicle')}
           </Text>
 
           {step === 1 && (
             <View style={styles.formBlock}>
               <TextField 
-                label="Full Name" 
+                label={t('setup.fullName')} 
                 value={name} 
                 onChangeText={setName} 
                 placeholder="John Doe" 
                 autoComplete="name"
               />
               <TextField 
-                label="Email Address" 
+                label={t('setup.email')} 
                 value={email} 
                 onChangeText={setEmail} 
                 placeholder="john@example.com"
@@ -135,7 +137,7 @@ export default function SetupIndex() {
             <View style={styles.formBlock}>
               {/* Registration License Plate Input Box */}
               <View style={styles.plateInputContainer}>
-                <Text style={styles.inputLabel}>Registration Number</Text>
+                <Text style={styles.inputLabel}>{t('setup.regNum')}</Text>
                 <View style={styles.plateWrapper}>
                   <View style={styles.plateIndRegion}>
                     <Text style={styles.plateIndText}>IND</Text>
@@ -154,7 +156,7 @@ export default function SetupIndex() {
 
               {/* Vehicle Type Selector Cards */}
               <View style={styles.selectorSection}>
-                <Text style={styles.inputLabel}>Vehicle Type</Text>
+                <Text style={styles.inputLabel}>{t('setup.type')}</Text>
                 <View style={styles.selectorGrid}>
                   {VEHICLE_TYPES.map((vt) => {
                     const active = type === vt.id;
@@ -179,14 +181,14 @@ export default function SetupIndex() {
               </View>
 
               <TextField 
-                label="Vehicle Nickname (Optional)" 
+                label={t('setup.nickname')} 
                 value={vehicleName} 
                 onChangeText={setVehicleName} 
                 placeholder="My Car" 
               />
               
               <View style={styles.pickerRow}>
-                <Text style={styles.inputLabel}>Society</Text>
+                <Text style={styles.inputLabel}>{t('setup.society')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {societies.map(s => (
                     <Text 
@@ -201,7 +203,7 @@ export default function SetupIndex() {
               </View>
 
               <TextField 
-                label="Parking Slot" 
+                label={t('setup.slot')} 
                 value={slot} 
                 onChangeText={setSlot} 
                 placeholder="A-102" 
@@ -214,11 +216,11 @@ export default function SetupIndex() {
 
           <View style={styles.footer}>
             {step === 1 ? (
-              <PrimaryButton title="Next" onPress={handleNextStep} />
+              <PrimaryButton title={t('setup.next')} onPress={handleNextStep} />
             ) : (
               <>
-                <Text style={styles.backLink} onPress={() => setStep(1)}>Go Back</Text>
-                <PrimaryButton title="Complete Setup" onPress={handleFinish} loading={submitting} />
+                <Text style={styles.backLink} onPress={() => setStep(1)}>{t('setup.back')}</Text>
+                <PrimaryButton title={t('setup.finish')} onPress={handleFinish} loading={submitting} />
               </>
             )}
           </View>

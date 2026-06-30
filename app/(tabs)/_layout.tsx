@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors, fonts, radius, shadow } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: keyof typeof MaterialCommunityIcons.glyphMap) {
@@ -13,6 +14,7 @@ function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: ke
 }
 
 export default function TabLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
@@ -27,11 +29,11 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Home', tabBarIcon: tabIcon('home-variant', 'home-variant-outline') }}
+        options={{ title: t('tabs.home'), tabBarIcon: tabIcon('home-variant', 'home-variant-outline') }}
       />
       <Tabs.Screen
         name="plans"
-        options={{ title: 'Plans', tabBarIcon: tabIcon('shield-star', 'shield-star-outline') }}
+        options={{ title: t('tabs.plans'), tabBarIcon: tabIcon('shield-star', 'shield-star-outline') }}
       />
       <Tabs.Screen
         name="add-car"
@@ -54,11 +56,11 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'History', tabBarIcon: tabIcon('history', 'history') }}
+        options={{ title: t('tabs.history'), tabBarIcon: tabIcon('history', 'history') }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Profile', tabBarIcon: tabIcon('account', 'account-outline') }}
+        options={{ title: t('tabs.profile'), tabBarIcon: tabIcon('account', 'account-outline') }}
       />
     </Tabs>
   );

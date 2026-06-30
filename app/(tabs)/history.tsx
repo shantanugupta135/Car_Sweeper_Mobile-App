@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -16,6 +17,7 @@ import { colors, fonts } from '@/constants/theme';
 
 export default function History() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [vehicleFilter, setVehicleFilter] = useState<string | null>(null);
 
   const vehicles = useApi(() => vehicleService.list());
@@ -34,7 +36,7 @@ export default function History() {
 
   return (
     <Screen tabBarClearance>
-      <AppHeader title="Service History" backable={false} />
+      <AppHeader title={t('ownerHistory.title')} backable={false} />
 
       {allVehicles.length >= 2 && (
         <View style={styles.filterRow}>
@@ -45,7 +47,7 @@ export default function History() {
             onPress={() => setVehicleFilter(null)}
             style={[styles.allChip, vehicleFilter === null && styles.allChipSelected]}
           >
-            <Text style={[styles.allChipText, vehicleFilter === null && styles.allChipTextSelected]}>All</Text>
+            <Text style={[styles.allChipText, vehicleFilter === null && styles.allChipTextSelected]}>{t('ownerHistory.filterAll')}</Text>
           </Pressable>
           <View style={styles.switcherWrap}>
             <VehicleSwitcher vehicles={allVehicles} selectedId={vehicleFilter ?? ''} onSelect={setVehicleFilter} />
@@ -60,12 +62,12 @@ export default function History() {
           <Skeleton height={84} />
         </>
       ) : records.error ? (
-        <EmptyState icon="wifi-off" title="Couldn't load history" message={records.error} actionLabel="Retry" onAction={records.refetch} />
+        <EmptyState icon="wifi-off" title={t('ownerHistory.errHistoryTitle')} message={records.error} actionLabel={t('common.retry')} onAction={records.refetch} />
       ) : (records.data ?? []).length === 0 ? (
         <EmptyState
           icon="history"
-          title="No services yet"
-          message="Once your daily cleans start, every wash shows up here with photos and ratings."
+          title={t('ownerHistory.emptyTitle')}
+          message={t('ownerHistory.emptyMessage')}
         />
       ) : (
         (records.data ?? []).map((r) => {
@@ -81,7 +83,7 @@ export default function History() {
                   </Text>
                   {vehicle ? <Text style={styles.vehicle}>{vehicle.name}</Text> : null}
                 </View>
-                <Badge label={completed ? 'Completed' : 'Missed'} tone={completed ? 'success' : 'danger'} icon={completed ? 'check' : 'close'} />
+                <Badge label={completed ? t('common.completed') : t('common.missed')} tone={completed ? 'success' : 'danger'} icon={completed ? 'check' : 'close'} />
               </View>
               <View style={styles.rowBottom}>
                 {completed && r.rating > 0 ? (
@@ -95,7 +97,7 @@ export default function History() {
                     hitSlop={8}
                   >
                     <MaterialCommunityIcons name="star-outline" size={16} color={colors.primary} />
-                    <Text style={styles.actionText}>Rate</Text>
+                    <Text style={styles.actionText}>{t('common.rate')}</Text>
                   </Pressable>
                 ) : (
                   <View />
@@ -109,7 +111,7 @@ export default function History() {
                     hitSlop={8}
                   >
                     <MaterialCommunityIcons name="image-multiple-outline" size={16} color={colors.accent} />
-                    <Text style={[styles.actionText, { color: colors.accent }]}>Photos</Text>
+                    <Text style={[styles.actionText, { color: colors.accent }]}>{t('common.photos')}</Text>
                   </Pressable>
                 )}
               </View>

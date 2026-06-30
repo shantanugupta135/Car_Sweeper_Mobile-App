@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -12,6 +13,7 @@ import { subscriptionService } from '@/services';
 import { colors, fonts } from '@/constants/theme';
 
 export default function Plans() {
+  const { t } = useTranslation();
   const plans = useApi(() => subscriptionService.getPlans());
   const current = useApi(() => subscriptionService.getCurrent());
   const [subscribingId, setSubscribingId] = useState<string | null>(null);
@@ -30,16 +32,16 @@ export default function Plans() {
 
   return (
     <Screen tabBarClearance>
-      <AppHeader title="Plans" subtitle="Daily doorstep cleaning, one subscription" backable={false} />
+      <AppHeader title={t('ownerPlans.title')} subtitle={t('ownerPlans.subtitle')} backable={false} />
 
       {current.data && (
         <Card style={styles.currentCard}>
           <MaterialCommunityIcons name="shield-check" size={22} color={colors.success} />
           <View style={styles.currentBody}>
             <Text style={styles.currentTitle}>
-              Active: {current.data.planName} · ₹{current.data.pricePerMonthInr}/mo
+              {t('ownerPlans.activePlan', { name: current.data.planName, price: current.data.pricePerMonthInr })}
             </Text>
-            <Text style={styles.currentSub}>{current.data.daysRemaining} days remaining</Text>
+            <Text style={styles.currentSub}>{t('ownerPlans.daysRemaining', { days: current.data.daysRemaining })}</Text>
           </View>
         </Card>
       )}
@@ -57,7 +59,7 @@ export default function Plans() {
           <Skeleton height={260} />
         </>
       ) : plans.error ? (
-        <EmptyState icon="wifi-off" title="Couldn't load plans" message={plans.error} actionLabel="Retry" onAction={plans.refetch} />
+        <EmptyState icon="wifi-off" title={t('ownerPlans.errPlansTitle')} message={plans.error} actionLabel={t('common.retry')} onAction={plans.refetch} />
       ) : (
         (plans.data ?? []).map((plan) => (
           <PlanCard

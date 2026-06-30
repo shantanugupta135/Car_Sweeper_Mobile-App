@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, ActivityIndicator, Image } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -11,6 +12,7 @@ import { lightColors as colors, fonts, radius } from '@/constants/theme';
 import type { CleanerJob } from '@/types/api';
 
 export default function History() {
+  const { t } = useTranslation();
   const [completedJobs, setCompletedJobs] = useState<CleanerJob[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,7 +42,7 @@ export default function History() {
 
   return (
     <Screen theme="light" tabBarClearance>
-      <AppHeader title="Service History" backable={false} theme="light" />
+      <AppHeader title={t('cleanerHistory.title')} backable={false} theme="light" />
 
       {loading ? (
         <View style={styles.center}>
@@ -49,8 +51,8 @@ export default function History() {
       ) : completedJobs.length === 0 ? (
         <EmptyState
           icon="history"
-          title="No completed washes yet"
-          message="Complete assigned washes in your tasks list, and they will show up here."
+          title={t('cleanerHistory.emptyTitle')}
+          message={t('cleanerHistory.emptyMessage')}
         />
       ) : (
         completedJobs.map((job) => {
@@ -64,7 +66,7 @@ export default function History() {
                   <Text style={styles.society}>{job.societyName}</Text>
                 </View>
                 <Badge 
-                  label={isPendingSync ? 'Pending Sync' : 'Completed'} 
+                  label={isPendingSync ? t('common.pendingSync') : t('common.completed')} 
                   tone={isPendingSync ? 'warning' : 'success'} 
                   icon={isPendingSync ? 'cloud-upload' : 'check'} 
                 />
@@ -73,18 +75,18 @@ export default function History() {
               {/* Photo Evidence Gallery */}
               {(job.beforeUri || job.afterUri) && (
                 <View style={styles.photoContainer}>
-                  <Text style={styles.photoTitle}>Wash Evidence</Text>
+                  <Text style={styles.photoTitle}>{t('cleanerHistory.evidence')}</Text>
                   <View style={styles.photos}>
                     {job.beforeUri && (
                       <View style={styles.photoBox}>
                         <Image source={{ uri: job.beforeUri }} style={styles.img} />
-                        <Text style={styles.photoLabel}>Before</Text>
+                        <Text style={styles.photoLabel}>{t('common.before')}</Text>
                       </View>
                     )}
                     {job.afterUri && (
                       <View style={styles.photoBox}>
                         <Image source={{ uri: job.afterUri }} style={styles.img} />
-                        <Text style={styles.photoLabel}>After</Text>
+                        <Text style={styles.photoLabel}>{t('common.after')}</Text>
                       </View>
                     )}
                   </View>

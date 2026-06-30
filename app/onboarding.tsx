@@ -4,27 +4,12 @@ import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedScrollHandler, useSharedValue, useAnimatedStyle, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import { OnboardingSlide } from '@/components/OnboardingSlide';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, fonts, radius } from '@/constants/theme';
 
-const SLIDES = [
-  {
-    icon: 'shield-check' as const,
-    title: 'Verified Cleaners You Can Trust',
-    body: 'Every CarsGlow partner is background-verified, trained, and carries an ID badge. The same professional, every day.',
-  },
-  {
-    icon: 'map-marker-radius' as const,
-    title: 'Track Every Wash, Live',
-    body: 'Watch progress in real time and get before & after photos of every clean — right on your phone.',
-  },
-  {
-    icon: 'car-wash' as const,
-    title: 'Daily Shine, At Your Doorstep',
-    body: 'Plans from ₹499/month. Your car cleaned every morning in your society parking, before you even wake up.',
-  },
-];
+const SLIDE_ICONS = ['shield-check', 'map-marker-radius', 'car-wash'] as const;
 
 const ONBOARDED_KEY = 'carsglow_onboarded';
 
@@ -45,11 +30,13 @@ function OnboardingDot({ index, scrollX, width }: DotProps) {
 }
 
 export default function Onboarding() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const scrollRef = useRef<Animated.ScrollView>(null);
-  const last = page === SLIDES.length - 1;
+  const slides = (t('onboarding.slides', { returnObjects: true }) as { title: string; body: string }[]);
+  const last = page === slides.length - 1;
 
   const scrollX = useSharedValue(0);
 
@@ -96,7 +83,7 @@ export default function Onboarding() {
       <View style={styles.topRow}>
         <Text style={styles.brand}>CarsGlow</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Skip onboarding" onPress={finish} hitSlop={8}>
-          <Text style={styles.skip}>Skip</Text>
+          <Text style={styles.skip}>{t('onboarding.skip')}</Text>
         </Pressable>
       </View>
 
@@ -110,12 +97,12 @@ export default function Onboarding() {
         onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
         style={styles.flex}
       >
-        {SLIDES.map((s, i) => (
+        {slides.map((s, i) => (
           <OnboardingSlide
-            key={s.title}
+            key={i}
             index={i}
             scrollX={scrollX}
-            icon={s.icon}
+            icon={SLIDE_ICONS[i]}
             title={s.title}
             body={s.body}
           />
@@ -124,13 +111,13 @@ export default function Onboarding() {
 
       {/* Animated Indicators */}
       <View style={styles.dots}>
-        {SLIDES.map((_, i) => (
+        {slides.map((_, i) => (
           <OnboardingDot key={i} index={i} scrollX={scrollX} width={width} />
         ))}
       </View>
 
       <View style={styles.cta}>
-        <PrimaryButton title={last ? 'Get Started' : 'Next'} onPress={next} icon={last ? 'arrow-right' : undefined} />
+        <PrimaryButton title={last ? t('onboarding.getStarted') : t('onboarding.next')} onPress={next} icon={last ? 'arrow-right' : undefined} />
       </View>
     </SafeAreaView>
   );

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -27,6 +28,7 @@ const VEHICLE_TYPES: { id: VehicleType; label: string; icon: 'car-side' | 'car-e
 
 export default function AddCar() {
   const router = useRouter();
+  const { t } = useTranslation();
   const societies = useApi(() => vehicleService.getSocieties());
 
   const [step, setStep] = useState(0);
@@ -85,9 +87,9 @@ export default function AddCar() {
       <Screen tabBarClearance>
         <EmptyState
           icon="check-circle"
-          title="Vehicle added!"
-          message="Your vehicle is registered. Pick a plan to start daily cleaning."
-          actionLabel="Go to Home"
+          title={t('addCar.successTitle')}
+          message={t('addCar.successMsg')}
+          actionLabel={t('addCar.goHomeBtn')}
           onAction={() => {
             reset();
             router.replace('/(tabs)');

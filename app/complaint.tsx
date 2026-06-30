@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { SelectCard } from '@/components/SelectCard';
@@ -14,6 +15,7 @@ import type { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function Complaint() {
   const router = useRouter();
+  const { t } = useTranslation();
   const issues = useApi(() => feedbackService.getComplaintIssues());
   const vehicles = useApi(() => vehicleService.list());
 
@@ -25,7 +27,7 @@ export default function Complaint() {
 
   const submit = async () => {
     if (!issueId) {
-      setError('Select an issue type first.');
+      setError(t('complaint.pickIssueError'));
       return;
     }
     const vehicleId = vehicles.data?.[0]?.id ?? '';
@@ -45,9 +47,9 @@ export default function Complaint() {
       <Screen>
         <EmptyState
           icon="check-circle"
-          title="Complaint registered"
-          message="Our support team will get back to you within 24 hours. Sorry for the trouble!"
-          actionLabel="Done"
+          title={t('complaint.successTitle')}
+          message={t('complaint.successMsg')}
+          actionLabel={t('common.done')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -56,7 +58,7 @@ export default function Complaint() {
 
   return (
     <Screen>
-      <AppHeader title="Report an Issue" subtitle="We'll make it right" />
+      <AppHeader title={t('complaint.title')} subtitle={t('complaint.subtitle')} />
 
       {issues.loading ? (
         <>
@@ -64,7 +66,7 @@ export default function Complaint() {
           <Skeleton height={90} />
         </>
       ) : issues.error ? (
-        <EmptyState icon="wifi-off" title="Couldn't load" message={issues.error} actionLabel="Retry" onAction={issues.refetch} />
+        <EmptyState icon="wifi-off" title={t('liveStatus.errLoadStatus')} message={issues.error} actionLabel={t('common.retry')} onAction={issues.refetch} />
       ) : (
         <>
           <View style={styles.grid}>
@@ -79,11 +81,11 @@ export default function Complaint() {
             ))}
           </View>
 
-          <Text style={styles.sectionTitle}>Describe the issue (optional)</Text>
+          <Text style={styles.sectionTitle}>{t('complaint.describeLabel')}</Text>
           <TextInput
             value={description}
             onChangeText={setDescription}
-            placeholder="What happened?"
+            placeholder={t('complaint.describePlaceholder')}
             placeholderTextColor={colors.textMuted}
             multiline
             numberOfLines={4}
@@ -93,7 +95,7 @@ export default function Complaint() {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <PrimaryButton title="Submit Complaint" onPress={submit} loading={submitting} disabled={!issueId} />
+          <PrimaryButton title={t('complaint.submitBtn')} onPress={submit} loading={submitting} disabled={!issueId} />
         </>
       )}
     </Screen>

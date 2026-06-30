@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -15,6 +16,7 @@ const TAGS = ['Sparkling clean', 'On time', 'Polite & professional', 'Great atte
 
 export default function Rating() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { serviceId } = useLocalSearchParams<{ serviceId: string }>();
 
   const records = useApi(() => historyService.list());
@@ -32,7 +34,7 @@ export default function Rating() {
 
   const submit = async () => {
     if (!serviceId || stars === 0) {
-      setError('Pick a star rating first.');
+      setError(t('rating.pickRatingError'));
       return;
     }
     setSubmitting(true);
@@ -51,9 +53,9 @@ export default function Rating() {
       <Screen>
         <EmptyState
           icon="check-circle"
-          title="Thanks for the feedback!"
-          message="Your rating helps us keep every wash up to the CarsGlow standard."
-          actionLabel="Done"
+          title={t('rating.successTitle')}
+          message={t('rating.successMsg')}
+          actionLabel={t('common.done')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -62,14 +64,14 @@ export default function Rating() {
 
   return (
     <Screen>
-      <AppHeader title="Rate Your Wash" subtitle={record ? `${record.type} · ${record.dateIso}` : undefined} />
+      <AppHeader title={t('rating.title')} subtitle={record ? `${record.type} · ${record.dateIso}` : undefined} />
 
       <Card style={styles.starsCard}>
-        <Text style={styles.prompt}>How was the service{record ? ` by ${record.cleanerName}` : ''}?</Text>
+        <Text style={styles.prompt}>{record ? t('rating.prompt', { name: record.cleanerName }) : t('rating.promptDefault')}</Text>
         <StarRating value={stars} onChange={setStars} size={40} />
       </Card>
 
-      <Text style={styles.sectionTitle}>What stood out?</Text>
+      <Text style={styles.sectionTitle}>{t('rating.standOut')}</Text>
       <View style={styles.tagWrap}>
         {TAGS.map((tag) => {
           const selected = tags.includes(tag);
@@ -88,11 +90,11 @@ export default function Rating() {
         })}
       </View>
 
-      <Text style={styles.sectionTitle}>Anything else? (optional)</Text>
+      <Text style={styles.sectionTitle}>{t('rating.anythingElse')}</Text>
       <TextInput
         value={comment}
         onChangeText={setComment}
-        placeholder="Tell us more…"
+        placeholder={t('rating.placeholder')}
         placeholderTextColor={colors.textMuted}
         multiline
         numberOfLines={4}
@@ -102,7 +104,7 @@ export default function Rating() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <PrimaryButton title="Submit Rating" onPress={submit} loading={submitting} disabled={stars === 0} />
+      <PrimaryButton title={t('rating.submitBtn')} onPress={submit} loading={submitting} disabled={stars === 0} />
     </Screen>
   );
 }

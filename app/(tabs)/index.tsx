@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
 import { GradientCard } from '@/components/GradientCard';
@@ -27,6 +28,7 @@ import { colors, fonts, radius, statusMeta } from '@/constants/theme';
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -78,9 +80,9 @@ export default function Home() {
       <Screen tabBarClearance>
         <EmptyState
           icon="wifi-off"
-          title="Couldn't load your garage"
+          title={t('ownerHome.errGarageTitle')}
           message={vehicles.error}
-          actionLabel="Retry"
+          actionLabel={t('common.retry')}
           onAction={vehicles.refetch}
         />
       </Screen>
@@ -92,16 +94,16 @@ export default function Home() {
       <Screen tabBarClearance>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.greetLabel}>CARSGLOW</Text>
-            <Text style={styles.greeting}>Hi {user?.name.split(' ')[0] ?? 'there'}</Text>
+            <Text style={styles.greetLabel}>{t('ownerHome.greet')}</Text>
+            <Text style={styles.greeting}>{t('ownerHome.greeting', { name: user?.name.split(' ')[0] ?? t('ownerHome.greetingDefault') })}</Text>
           </View>
           <NotificationBell unread={unread.data ?? 0} onPress={() => router.push('/notifications')} />
         </View>
         <EmptyState
           icon="car-outline"
-          title="Add your first car"
-          message="Tell us about your vehicle and we'll have it shining every morning."
-          actionLabel="Add Your Car"
+          title={t('ownerHome.addFirstCarTitle')}
+          message={t('ownerHome.errGarageMsg')}
+          actionLabel={t('ownerHome.addCarBtn')}
           onAction={() => router.push('/(tabs)/add-car')}
         />
       </Screen>
@@ -115,8 +117,8 @@ export default function Home() {
       {/* Header */}
       <Animated.View entering={FadeInDown.duration(300)} style={styles.headerRow}>
         <View>
-          <Text style={styles.greetLabel}>CARSGLOW</Text>
-          <Text style={styles.greeting}>Hi {user?.name.split(' ')[0] ?? 'there'}</Text>
+          <Text style={styles.greetLabel}>{t('ownerHome.greet')}</Text>
+          <Text style={styles.greeting}>{t('ownerHome.greeting', { name: user?.name.split(' ')[0] ?? t('ownerHome.greetingDefault') })}</Text>
         </View>
         <NotificationBell unread={unread.data ?? 0} onPress={() => router.push('/notifications')} />
       </Animated.View>
@@ -125,7 +127,7 @@ export default function Home() {
       {schedule.data?.isPaused && (
         <Card style={styles.pausedCard} onPress={() => router.push('/schedule')} accessibilityLabel="Service paused, manage schedule">
           <MaterialCommunityIcons name="pause-circle-outline" size={20} color={colors.warning} />
-          <Text style={styles.pausedText}>Service paused — tap to manage</Text>
+          <Text style={styles.pausedText}>{t('ownerHome.pausedBanner')}</Text>
           <MaterialCommunityIcons name="chevron-right" size={20} color={colors.warning} />
         </Card>
       )}
@@ -138,11 +140,11 @@ export default function Home() {
         <Animated.Text entering={FadeInDown.delay(80).duration(300)} style={styles.statement}>
           {job.data ? (
             <>
-              Your <Text style={styles.statementHi}>{selected.name}</Text> is being cleaned right now.
+              {t('ownerHome.statusCleaning', { name: selected.name })}
             </>
           ) : (
             <>
-              Your <Text style={styles.statementHi}>{selected.name}</Text> is ready for the day.
+              {t('ownerHome.statusReady', { name: selected.name })}
             </>
           )}
         </Animated.Text>
@@ -168,7 +170,7 @@ export default function Home() {
                     pulse={job.data?.status === 'cleaning' || job.data?.status === 'waiting'}
                   />
                 ) : (
-                  <Badge label="No wash today" tone="neutral" icon="weather-night" />
+                  <Badge label={t('ownerHome.noWashToday')} tone="neutral" icon="weather-night" />
                 )}
                 <Text style={styles.heroName}>{selected.name}</Text>
                 <Text style={styles.heroPlate}>{selected.registrationNumber}</Text>
@@ -178,7 +180,7 @@ export default function Home() {
                   progress={job.data.progress}
                   size={96}
                   onCard
-                  sublabel="done"
+                  sublabel={t('ownerHome.progressDone')}
                   pulsing={job.data.status === 'cleaning'}
                 />
               ) : (
@@ -187,16 +189,16 @@ export default function Home() {
                   size={96}
                   onCard
                   label={`${selected.healthScore}`}
-                  sublabel="health"
+                  sublabel={t('ownerHome.progressHealth')}
                 />
               )}
             </View>
             <View style={styles.heroFooter}>
               <Text style={styles.heroFooterText}>
-                {job.data ? `Cleaner: ${job.data.cleaner.name}` : `Next clean ${stats.data?.nextCleanDay ?? ''} ${stats.data?.nextCleanTime ?? ''}`}
+                {job.data ? t('ownerHome.cleanerLabel', { name: job.data.cleaner.name }) : t('ownerHome.nextCleanTime', { day: stats.data?.nextCleanDay ?? '', time: stats.data?.nextCleanTime ?? '' })}
               </Text>
               <Text style={styles.heroFooterText}>
-                {job.data ? `ETA ${job.data.estimatedEnd} ›` : 'View details ›'}
+                {job.data ? t('ownerHome.etaLabel', { time: job.data.estimatedEnd }) : t('ownerHome.viewDetails')}
               </Text>
             </View>
           </GradientCard>
@@ -221,13 +223,13 @@ export default function Home() {
 
       {/* Recent activity */}
       <Animated.View entering={FadeInDown.delay(480).duration(300)} style={styles.sectionRow}>
-        <Text style={styles.sectionTitle}>Recent Activity</Text>
+        <Text style={styles.sectionTitle}>{t('ownerHome.recentActivity')}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="View all history" onPress={() => router.push('/(tabs)/history')} hitSlop={8}>
-          <Text style={styles.sectionLink}>View All ›</Text>
+          <Text style={styles.sectionLink}>{t('ownerHome.viewAll')}</Text>
         </Pressable>
       </Animated.View>
       {(recent.data ?? []).length === 0 ? (
-        <Text style={styles.noActivityText}>No recent cleans for this vehicle.</Text>
+        <Text style={styles.noActivityText}>{t('ownerHome.noRecentCleans')}</Text>
       ) : (
         (recent.data ?? []).slice(0, 5).map((r, i) => (
           <Card
@@ -250,7 +252,7 @@ export default function Home() {
                 {r.dateIso} at {r.time}
               </Text>
             </View>
-            <Badge label={r.status === 'completed' ? 'Done' : 'Missed'} tone={r.status === 'completed' ? 'success' : 'danger'} />
+            <Badge label={r.status === 'completed' ? t('common.completed') : t('common.missed')} tone={r.status === 'completed' ? 'success' : 'danger'} />
           </Card>
         ))
       )}

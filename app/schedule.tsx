@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -28,6 +29,7 @@ function isoInDays(days: number): string {
 }
 
 export default function Schedule() {
+  const { t } = useTranslation();
   const schedule = useApi(() => scheduleService.get());
   const [pauseDays, setPauseDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,8 +43,8 @@ export default function Schedule() {
 
   const pause = () => {
     if (pauseDays === null) return;
-    Alert.alert('Pause service?', `Cleaning will be paused until ${isoInDays(pauseDays)}.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('schedule.confirmPauseTitle'), t('schedule.confirmPauseMsg', { date: isoInDays(pauseDays) }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
         text: 'Pause',
         style: 'destructive',
@@ -58,8 +60,8 @@ export default function Schedule() {
   };
 
   const resume = () => {
-    Alert.alert('Resume service?', 'Daily cleaning will restart from tomorrow morning.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('schedule.confirmResumeTitle'), t('schedule.confirmResumeMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
         text: 'Resume',
         onPress: async () => {
@@ -74,7 +76,7 @@ export default function Schedule() {
 
   return (
     <Screen>
-      <AppHeader title="Schedule & Pause" subtitle="Control when we clean" />
+      <AppHeader title={t('schedule.title')} subtitle={t('schedule.subtitle')} />
 
       {schedule.loading ? (
         <>
@@ -82,23 +84,23 @@ export default function Schedule() {
           <Skeleton height={160} />
         </>
       ) : schedule.error ? (
-        <EmptyState icon="wifi-off" title="Couldn't load" message={schedule.error} actionLabel="Retry" onAction={schedule.refetch} />
+        <EmptyState icon="wifi-off" title={t('liveStatus.errLoadStatus')} message={schedule.error} actionLabel={t('common.retry')} onAction={schedule.refetch} />
       ) : schedule.data ? (
         <>
-          <Text style={styles.sectionTitle}>Preferred time slot</Text>
+          <Text style={styles.sectionTitle}>{t('schedule.preferredSlot')}</Text>
           <SlotPicker value={schedule.data.preferredSlot} onChange={setSlot} />
 
-          <Text style={[styles.sectionTitle, styles.sectionGap]}>Vacation mode</Text>
+          <Text style={[styles.sectionTitle, styles.sectionGap]}>{t('schedule.vacationMode')}</Text>
           {schedule.data.isPaused ? (
             <Card style={styles.pausedCard}>
               <MaterialCommunityIcons name="pause-circle" size={28} color={colors.warning} />
               <View style={styles.pausedBody}>
-                <Text style={styles.pausedTitle}>Service paused</Text>
+                <Text style={styles.pausedTitle}>{t('schedule.servicePaused')}</Text>
                 <Text style={styles.pausedSub}>
                   {schedule.data.pausedFromIso} → {schedule.data.pausedUntilIso}
                 </Text>
               </View>
-              <SecondaryButton title="Resume" onPress={resume} disabled={busy} icon="play" />
+              <SecondaryButton title={t('schedule.resumeBtn')} onPress={resume} disabled={busy} icon="play" />
             </Card>
           ) : (
             <Card>
@@ -122,7 +124,7 @@ export default function Schedule() {
                   );
                 })}
               </View>
-              <PrimaryButton title="Pause Cleaning" onPress={pause} disabled={pauseDays === null || busy} icon="pause" />
+              <PrimaryButton title={t('schedule.pauseBtn')} onPress={pause} disabled={pauseDays === null || busy} icon="pause" />
             </Card>
           )}
         </>

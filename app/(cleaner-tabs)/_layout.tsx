@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { lightColors as colors, fonts, lightShadow as shadow } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: keyof typeof MaterialCommunityIcons.glyphMap) {
@@ -13,6 +14,7 @@ function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: ke
 }
 
 export default function CleanerTabsLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
@@ -27,15 +29,15 @@ export default function CleanerTabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Tasks', tabBarIcon: tabIcon('clipboard-list', 'clipboard-list-outline') }}
+        options={{ title: t('tabs.tasks'), tabBarIcon: tabIcon('clipboard-list', 'clipboard-list-outline') }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'History', tabBarIcon: tabIcon('history', 'history') }}
+        options={{ title: t('tabs.history'), tabBarIcon: tabIcon('history', 'history') }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Profile', tabBarIcon: tabIcon('account', 'account-outline') }}
+        options={{ title: t('tabs.profile'), tabBarIcon: tabIcon('account', 'account-outline') }}
       />
     </Tabs>
   );

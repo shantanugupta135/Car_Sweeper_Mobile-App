@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { FadeInDown } from 'react-native-reanimated';
 import { AppHeader } from '@/components/AppHeader';
@@ -17,6 +18,7 @@ import { cleaningService, vehicleService } from '@/services';
 import { colors, fonts, radius, statusMeta } from '@/constants/theme';
 
 export default function CleaningStatus() {
+  const { t } = useTranslation();
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
 
   const vehicles = useApi(() => vehicleService.list());
@@ -33,7 +35,7 @@ export default function CleaningStatus() {
 
   return (
     <Screen>
-      <AppHeader title="Live Status" subtitle={vehicle ? `${vehicle.name} · ${vehicle.registrationNumber}` : undefined} />
+      <AppHeader title={t('liveStatus.title')} subtitle={vehicle ? `${vehicle.name} · ${vehicle.registrationNumber}` : undefined} />
 
       {job.loading ? (
         <>
@@ -42,12 +44,12 @@ export default function CleaningStatus() {
           <Skeleton height={200} />
         </>
       ) : job.error ? (
-        <EmptyState icon="wifi-off" title="Couldn't load status" message={job.error} actionLabel="Retry" onAction={job.refetch} />
+        <EmptyState icon="wifi-off" title={t('liveStatus.errLoadStatus')} message={job.error} actionLabel={t('common.retry')} onAction={job.refetch} />
       ) : !job.data ? (
         <EmptyState
           icon="weather-night"
-          title="No wash in progress"
-          message="Your next clean is scheduled for tomorrow morning. We'll notify you when the cleaner arrives."
+          title={t('liveStatus.noWashTitle')}
+          message={t('liveStatus.noWashMsg')}
         />
       ) : (
         <>
@@ -61,7 +63,7 @@ export default function CleaningStatus() {
               pulsing={job.data.status === 'cleaning'}
             />
             <Text style={styles.eta}>
-              Estimated completion: <Text style={styles.etaStrong}>{job.data.estimatedEnd}</Text>
+              {t('liveStatus.estCompletion', { time: '' })} <Text style={styles.etaStrong}>{job.data.estimatedEnd}</Text>
             </Text>
           </View>
 
