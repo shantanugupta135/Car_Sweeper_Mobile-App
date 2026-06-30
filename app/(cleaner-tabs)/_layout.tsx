@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { lightColors as colors, fonts, radius, lightShadow as shadow } from '@/constants/theme';
+import { lightColors as colors, fonts, lightShadow as shadow } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: keyof typeof MaterialCommunityIcons.glyphMap) {
   const Icon = ({ color, focused }: { color: string; focused: boolean }) => (
@@ -44,19 +44,21 @@ export default function CleanerTabsLayout() {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
-    height: 72,
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderRadius: radius.lg,
+    left: 24,
+    right: 24,
+    bottom: 24,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
     borderWidth: 1,
     borderColor: colors.strokeStrong,
     ...shadow.card,
   },
-  item: { paddingTop: 6 },
-  label: { fontFamily: fonts.semiBold, fontSize: 11, marginTop: 2 },
+  item: { 
+    height: 64,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: 4,
+  },
+  label: { fontFamily: fonts.semiBold, fontSize: 11, marginTop: 0 },
 });
