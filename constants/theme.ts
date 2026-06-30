@@ -64,6 +64,58 @@ export const shadow = {
   },
 } as const;
 
+export const lightColors = {
+  primary: '#1E7A32',
+  onPrimary: '#FFFFFF',
+  primarySoft: '#EAF5EC',
+  accent: '#2E9E44',
+  accentSoft: 'rgba(46,158,68,0.08)',
+  success: '#1E7A32',
+  successSoft: '#EAF5EC',
+  warning: '#A35200',
+  warningSoft: '#FFF3E0',
+  danger: '#C92A2A',
+  dangerSoft: '#FFEBEB',
+  gold: '#A35200',
+  background: '#F4F7F5',
+  canvas2: '#EAEFEA',
+  surface: '#FFFFFF',
+  surfaceAlt: '#EBF0EC',
+  surfaceHigh: '#DCE4DF',
+  card: '#FFFFFF',
+  glass: '#FFFFFF',
+  glassStrong: '#EBF0EC',
+  text: '#111813',
+  textMuted: '#506254',
+  textFaint: '#9CAF9F',
+  borderWarm: 'rgba(46,158,68,0.2)',
+  border: '#D2DDD5',
+  strokeStrong: 'rgba(46,158,68,0.15)',
+} as const;
+
+export const lightGradients = {
+  primary: ['#1E7A32', '#2E9E44'] as const,
+  glow: ['rgba(46,158,68,0.06)', 'rgba(46,158,68,0)'] as const,
+  hero: ['rgba(46,158,68,0.06)', 'rgba(46,158,68,0.02)', 'rgba(244,247,245,0.4)'] as const,
+};
+
+export const lightShadow = {
+  card: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  glow: {
+    shadowColor: lightColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+} as const;
+
 export type Tone = 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'neutral';
 
 export const toneColors: Record<Tone, { fg: string; bg: string }> = {
