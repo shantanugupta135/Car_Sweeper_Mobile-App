@@ -11,15 +11,34 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import 'react-native-reanimated';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import i18n, { initI18n, LANGUAGE_KEY } from '@/services/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    const applyDefaultLanguage = async () => {
+      if (!user) return;
+      try {
+        const savedLang = await AsyncStorage.getItem(LANGUAGE_KEY);
+        if (!savedLang) {
+          const defaultLang = user.role === 'cleaner' ? 'hi' : 'en';
+          await AsyncStorage.setItem(LANGUAGE_KEY, defaultLang);
+          await i18n.changeLanguage(defaultLang);
+        }
+      } catch (err) {
+        // best effort
+      }
+    };
+    applyDefaultLanguage();
+  }, [user]);
 
   if (loading) return null;
 
@@ -55,11 +74,19 @@ export default function Layout() {
     Sora_800ExtraBold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+  const [i18nInitialized, setI18nInitialized] = useState(false);
 
-  if (!fontsLoaded) return null;
+  useEffect(() => {
+    initI18n().then(() => setI18nInitialized(true));
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded && i18nInitialized) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, i18nInitialized]);
+
+  if (!fontsLoaded || !i18nInitialized) return null;
 
   return (
     <AuthProvider>
