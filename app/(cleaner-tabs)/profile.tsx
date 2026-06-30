@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -42,6 +42,7 @@ export default function Profile() {
   const handleLogout = async () => {
     setSubmitting(true);
     await logout();
+    router.replace('/(auth)/login');
     setSubmitting(false);
   };
 
