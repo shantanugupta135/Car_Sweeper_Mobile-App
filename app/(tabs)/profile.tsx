@@ -1,7 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LANGUAGE_KEY } from '@/services/i18n';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
 import { Card } from '@/components/Card';
@@ -14,6 +17,7 @@ import { typeIcons } from '@/components/VehicleSwitcher';
 import { colors, fonts, radius } from '@/constants/theme';
 
 export default function Profile() {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { user, logout } = useAuth();
   const vehicles = useApi(() => vehicleService.list());
@@ -42,10 +46,10 @@ export default function Profile() {
   };
 
   const confirmLogout = () => {
-    Alert.alert('Log out?', 'You can log back in any time.', [
+    Alert.alert(t('ownerProfile.logout') + '?', 'You can log back in any time.', [
       { text: 'Cancel', style: 'cancel' },
       { 
-        text: 'Log Out', 
+        text: t('ownerProfile.logout'), 
         style: 'destructive', 
         onPress: async () => {
           await logout();
@@ -57,7 +61,7 @@ export default function Profile() {
 
   return (
     <Screen tabBarClearance>
-      <AppHeader title="Profile" backable={false} />
+      <AppHeader title={t('ownerProfile.title')} backable={false} />
 
       {/* Identity card */}
       <Card style={styles.identity}>
@@ -149,8 +153,30 @@ export default function Profile() {
         <Text style={styles.soon}>v1.0.0</Text>
       </Card>
 
+      <Text style={styles.sectionTitle}>{t('ownerProfile.languageLabel')}</Text>
+      <View style={styles.langSelectorGrid}>
+        <TouchableOpacity
+          style={[styles.langCard, i18n.language === 'en' && styles.langCardActive]}
+          onPress={async () => {
+            await AsyncStorage.setItem(LANGUAGE_KEY, 'en');
+            i18n.changeLanguage('en');
+          }}
+        >
+          <Text style={[styles.langText, i18n.language === 'en' && styles.langTextActive]}>English</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.langCard, i18n.language === 'hi' && styles.langCardActive]}
+          onPress={async () => {
+            await AsyncStorage.setItem(LANGUAGE_KEY, 'hi');
+            i18n.changeLanguage('hi');
+          }}
+        >
+          <Text style={[styles.langText, i18n.language === 'hi' && styles.langTextActive]}>हिंदी</Text>
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.logoutWrap}>
-        <SecondaryButton title="Log Out" onPress={confirmLogout} tone="danger" icon="logout" />
+        <SecondaryButton title={t('ownerProfile.logout')} onPress={confirmLogout} tone="danger" icon="logout" />
       </View>
     </Screen>
   );
@@ -191,4 +217,21 @@ const styles = StyleSheet.create({
   menuText: { flex: 1, fontFamily: fonts.semiBold, fontSize: 14, color: colors.text },
   soon: { fontFamily: fonts.regular, fontSize: 11, color: colors.textMuted },
   logoutWrap: { marginTop: 24 },
+  langSelectorGrid: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  langCard: { 
+    flex: 1, 
+    height: 48,
+    borderRadius: radius.md, 
+    backgroundColor: colors.surface, 
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  langCardActive: {
+    borderColor: colors.primary,
+    backgroundColor: 'rgba(46,158,68,0.06)'
+  },
+  langText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.textMuted },
+  langTextActive: { color: colors.primary, fontFamily: fonts.bold },
 });

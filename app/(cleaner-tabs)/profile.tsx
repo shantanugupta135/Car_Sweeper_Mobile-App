@@ -7,8 +7,12 @@ import { Card } from '@/components/Card';
 import { useAuth } from '@/context/AuthContext';
 import { cleanerService } from '@/services';
 import { lightColors as colors, fonts, radius, lightShadow as shadow } from '@/constants/theme';
+import { useTranslation } from 'react-i18next';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LANGUAGE_KEY } from '@/services/i18n';
 
 export default function Profile() {
+  const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const [stats, setStats] = useState({ completed: 0, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -50,7 +54,7 @@ export default function Profile() {
 
   return (
     <Screen theme="light" tabBarClearance>
-      <AppHeader title="Profile" backable={false} theme="light" />
+      <AppHeader title={t('profile.title')} backable={false} theme="light" />
 
       {/* User Card */}
       <Card style={styles.profileCard} theme="light">
@@ -58,7 +62,7 @@ export default function Profile() {
           <Text style={styles.avatarText}>{user.avatarInitials || 'C'}</Text>
         </View>
         <Text style={styles.name}>{user.name}</Text>
-        <Text style={styles.role}>CarsGlow Cleaning Partner</Text>
+        <Text style={styles.role}>{t('profile.subtitle')}</Text>
         
         <View style={styles.infoList}>
           <View style={styles.infoRow}>
@@ -72,7 +76,7 @@ export default function Profile() {
         </View>
       </Card>
 
-      <Text style={styles.sectionTitle}>{"Today's Wash Activity"}</Text>
+      <Text style={styles.sectionTitle}>{t('profile.todayActivity')}</Text>
 
       {loading ? (
         <View style={styles.center}>
@@ -82,18 +86,40 @@ export default function Profile() {
         <View style={styles.statsGrid}>
           <Card style={styles.statBox} theme="light">
             <Text style={styles.statNum}>{stats.total}</Text>
-            <Text style={styles.statLabel}>Assigned</Text>
+            <Text style={styles.statLabel}>{t('profile.totalAssigned')}</Text>
           </Card>
           <Card style={styles.statBox} theme="light">
             <Text style={[styles.statNum, { color: colors.success }]}>{stats.completed}</Text>
-            <Text style={styles.statLabel}>Washed</Text>
+            <Text style={styles.statLabel}>{t('profile.washed')}</Text>
           </Card>
           <Card style={styles.statBox} theme="light">
             <Text style={[styles.statNum, { color: colors.warning }]}>{stats.total - stats.completed}</Text>
-            <Text style={styles.statLabel}>Pending</Text>
+            <Text style={styles.statLabel}>{t('profile.pending')}</Text>
           </Card>
         </View>
       )}
+
+      <Text style={styles.sectionTitle}>{t('profile.languageLabel')}</Text>
+      <View style={styles.langSelectorGrid}>
+        <TouchableOpacity
+          style={[styles.langCard, i18n.language === 'en' && styles.langCardActive]}
+          onPress={async () => {
+            await AsyncStorage.setItem(LANGUAGE_KEY, 'en');
+            i18n.changeLanguage('en');
+          }}
+        >
+          <Text style={[styles.langText, i18n.language === 'en' && styles.langTextActive]}>English</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.langCard, i18n.language === 'hi' && styles.langCardActive]}
+          onPress={async () => {
+            await AsyncStorage.setItem(LANGUAGE_KEY, 'hi');
+            i18n.changeLanguage('hi');
+          }}
+        >
+          <Text style={[styles.langText, i18n.language === 'hi' && styles.langTextActive]}>हिंदी</Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.logoutWrap}>
         <TouchableOpacity 
@@ -104,7 +130,7 @@ export default function Profile() {
           {submitting ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.logoutBtnText}>Sign Out</Text>
+            <Text style={styles.logoutBtnText}>{t('profile.logout')}</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -153,4 +179,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.onPrimary,
   },
+  langSelectorGrid: { flexDirection: 'row', gap: 10, marginBottom: 20 },
+  langCard: { 
+    flex: 1, 
+    height: 48,
+    borderRadius: radius.md, 
+    backgroundColor: colors.surface, 
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  langCardActive: {
+    borderColor: colors.primary,
+    backgroundColor: 'rgba(46,158,68,0.06)'
+  },
+  langText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.textMuted },
+  langTextActive: { color: colors.primary, fontFamily: fonts.bold },
 });
