@@ -83,7 +83,7 @@ export default function SetupIndex() {
   };
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll}>
           
@@ -128,7 +128,7 @@ export default function SetupIndex() {
               />
               <View style={styles.pickerRow}>
                 <Text style={styles.label}>Society:</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {societies.map(s => (
                     <Text 
                       key={s} 
@@ -179,7 +179,6 @@ const styles = StyleSheet.create({
   backLink: { fontFamily: fonts.semiBold, color: colors.primary, textAlign: 'center', marginBottom: 16, padding: 8 },
   label: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text, marginBottom: 8 },
   pickerRow: { marginVertical: 8 },
-  chipScroll: { flexDirection: 'row' },
   chip: { 
     paddingHorizontal: 12, 
     paddingVertical: 8, 
