@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { useAnimatedScrollHandler, useSharedValue, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useSharedValue, useAnimatedStyle, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
 import { OnboardingSlide } from '@/components/OnboardingSlide';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, fonts, radius } from '@/constants/theme';
@@ -27,6 +27,22 @@ const SLIDES = [
 ];
 
 const ONBOARDED_KEY = 'carsglow_onboarded';
+
+interface DotProps {
+  index: number;
+  scrollX: SharedValue<number>;
+  width: number;
+}
+
+function OnboardingDot({ index, scrollX, width }: DotProps) {
+  const dotStyle = useAnimatedStyle(() => {
+    const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
+    const dotWidth = interpolate(scrollX.value, inputRange, [8, 24, 8], Extrapolation.CLAMP);
+    const opacity = interpolate(scrollX.value, inputRange, [0.4, 1, 0.4], Extrapolation.CLAMP);
+    return { width: dotWidth, opacity };
+  });
+  return <Animated.View style={[styles.dot, dotStyle]} />;
+}
 
 export default function Onboarding() {
   const router = useRouter();
@@ -108,15 +124,9 @@ export default function Onboarding() {
 
       {/* Animated Indicators */}
       <View style={styles.dots}>
-        {SLIDES.map((_, i) => {
-          const dotStyle = useAnimatedStyle(() => {
-            const inputRange = [(i - 1) * width, i * width, (i + 1) * width];
-            const dotWidth = interpolate(scrollX.value, inputRange, [8, 24, 8], Extrapolation.CLAMP);
-            const opacity = interpolate(scrollX.value, inputRange, [0.4, 1, 0.4], Extrapolation.CLAMP);
-            return { width: dotWidth, opacity };
-          });
-          return <Animated.View key={i} style={[styles.dot, dotStyle]} />;
-        })}
+        {SLIDES.map((_, i) => (
+          <OnboardingDot key={i} index={i} scrollX={scrollX} width={width} />
+        ))}
       </View>
 
       <View style={styles.cta}>

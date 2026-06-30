@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Text, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { vehicleService } from '@/services';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { colors, fonts } from '@/constants/theme';
+import { colors, fonts, radius } from '@/constants/theme';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+
+const VEHICLE_TYPES = [
+  { id: 'hatchback' as const, label: 'Hatchback', icon: 'car-back' as const },
+  { id: 'sedan' as const, label: 'Sedan', icon: 'car-sports' as const },
+  { id: 'suv' as const, label: 'SUV', icon: 'car' as const },
+];
 
 export default function SetupIndex() {
   const router = useRouter();
@@ -21,7 +28,7 @@ export default function SetupIndex() {
   // Step 2 Vehicle State
   const [regNumber, setRegNumber] = useState('');
   const [vehicleName, setVehicleName] = useState('');
-  const [type] = useState<'hatchback' | 'sedan' | 'suv'>('sedan');
+  const [type, setType] = useState<'hatchback' | 'sedan' | 'suv'>('sedan');
   const [society, setSociety] = useState('');
   const [slot, setSlot] = useState('');
   
@@ -54,7 +61,7 @@ export default function SetupIndex() {
 
     // 1. Add vehicle
     const vRes = await vehicleService.add({
-      name: vehicleName,
+      name: vehicleName || `${type.toUpperCase()} - ${regNumber.slice(-4)}`,
       registrationNumber: regNumber,
       type,
       societyName: society,
@@ -85,8 +92,21 @@ export default function SetupIndex() {
   return (
     <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           
+          {/* Visual Step Indicator Bar */}
+          <View style={styles.stepIndicatorContainer}>
+            <View style={styles.stepInfoRow}>
+              <Text style={styles.stepInfoLabel}>Step {step} of 2</Text>
+              <Text style={styles.stepInfoTitle}>
+                {step === 1 ? 'Personal Profile' : 'Vehicle Details'}
+              </Text>
+            </View>
+            <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarFill, { width: step === 1 ? '50%' : '100%' }]} />
+            </View>
+          </View>
+
           <Text style={styles.headerTitle}>
             {step === 1 ? 'Tell us about yourself' : 'Add your first vehicle'}
           </Text>
@@ -113,21 +133,60 @@ export default function SetupIndex() {
 
           {step === 2 && (
             <View style={styles.formBlock}>
-              <TextField 
-                label="Registration Number" 
-                value={regNumber} 
-                onChangeText={setRegNumber} 
-                placeholder="MH 01 AB 1234" 
-                autoCapitalize="characters"
-              />
+              {/* Registration License Plate Input Box */}
+              <View style={styles.plateInputContainer}>
+                <Text style={styles.inputLabel}>Registration Number</Text>
+                <View style={styles.plateWrapper}>
+                  <View style={styles.plateIndRegion}>
+                    <Text style={styles.plateIndText}>IND</Text>
+                    <View style={styles.plateCircle} />
+                  </View>
+                  <TextInput 
+                    style={styles.plateTextInput}
+                    value={regNumber} 
+                    onChangeText={setRegNumber} 
+                    placeholder="MH 01 AB 1234" 
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="characters"
+                  />
+                </View>
+              </View>
+
+              {/* Vehicle Type Selector Cards */}
+              <View style={styles.selectorSection}>
+                <Text style={styles.inputLabel}>Vehicle Type</Text>
+                <View style={styles.selectorGrid}>
+                  {VEHICLE_TYPES.map((vt) => {
+                    const active = type === vt.id;
+                    return (
+                      <TouchableOpacity
+                        key={vt.id}
+                        style={[styles.selectorCard, active && styles.selectorCardActive]}
+                        onPress={() => setType(vt.id)}
+                      >
+                        <MaterialCommunityIcons 
+                          name={vt.icon} 
+                          size={28} 
+                          color={active ? colors.primary : colors.textMuted} 
+                        />
+                        <Text style={[styles.selectorCardText, active && styles.selectorCardTextActive]}>
+                          {vt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
               <TextField 
                 label="Vehicle Nickname (Optional)" 
                 value={vehicleName} 
                 onChangeText={setVehicleName} 
                 placeholder="My Car" 
               />
+              
               <View style={styles.pickerRow}>
-                <Text style={styles.label}>Society:</Text>
+                <Text style={styles.inputLabel}>Society</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {societies.map(s => (
                     <Text 
@@ -140,6 +199,7 @@ export default function SetupIndex() {
                   ))}
                 </ScrollView>
               </View>
+
               <TextField 
                 label="Parking Slot" 
                 value={slot} 
@@ -172,12 +232,64 @@ export default function SetupIndex() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { padding: 20, flexGrow: 1 },
+  stepIndicatorContainer: { marginBottom: 28 },
+  stepInfoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
+  stepInfoLabel: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.accent },
+  stepInfoTitle: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
+  progressBarBg: { height: 4, borderRadius: 2, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  progressBarFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 2 },
   headerTitle: { fontFamily: fonts.bold, fontSize: 24, color: colors.text, marginBottom: 24 },
   formBlock: { gap: 16 },
-  footer: { marginTop: 'auto', paddingTop: 32 },
-  errorText: { fontFamily: fonts.regular, color: colors.danger, textAlign: 'center', marginTop: 16 },
-  backLink: { fontFamily: fonts.semiBold, color: colors.primary, textAlign: 'center', marginBottom: 16, padding: 8 },
-  label: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text, marginBottom: 8 },
+  inputLabel: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.text, marginBottom: 8 },
+  plateInputContainer: { marginVertical: 4 },
+  plateWrapper: { 
+    flexDirection: 'row', 
+    backgroundColor: colors.surface, 
+    borderRadius: radius.sm, 
+    borderWidth: 2, 
+    borderColor: colors.border,
+    overflow: 'hidden',
+    alignItems: 'center',
+  },
+  plateIndRegion: {
+    width: 32,
+    height: 52,
+    backgroundColor: '#0F52BA',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingTop: 4,
+    gap: 4,
+  },
+  plateIndText: { fontFamily: fonts.bold, fontSize: 9, color: '#FFFFFF' },
+  plateCircle: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', opacity: 0.8 },
+  plateTextInput: { 
+    flex: 1, 
+    fontFamily: fonts.bold, 
+    fontSize: 18, 
+    color: colors.text, 
+    letterSpacing: 1.5, 
+    height: 52, 
+    paddingHorizontal: 16,
+  },
+  selectorSection: { marginVertical: 8 },
+  selectorGrid: { flexDirection: 'row', gap: 10 },
+  selectorCard: { 
+    flex: 1, 
+    height: 76,
+    borderRadius: radius.md, 
+    backgroundColor: colors.surface, 
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6
+  },
+  selectorCardActive: {
+    borderColor: colors.primary,
+    backgroundColor: 'rgba(46,158,68,0.06)'
+  },
+  selectorCardText: { fontFamily: fonts.semiBold, fontSize: 11, color: colors.textMuted },
+  selectorCardTextActive: { color: colors.primary },
   pickerRow: { marginVertical: 8 },
   chip: { 
     paddingHorizontal: 12, 
@@ -196,5 +308,8 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     color: colors.onPrimary,
     fontFamily: fonts.semiBold,
-  }
+  },
+  footer: { marginTop: 'auto', paddingTop: 32 },
+  errorText: { fontFamily: fonts.regular, color: colors.danger, textAlign: 'center', marginTop: 16 },
+  backLink: { fontFamily: fonts.semiBold, color: colors.primary, textAlign: 'center', marginBottom: 16, padding: 8 },
 });
