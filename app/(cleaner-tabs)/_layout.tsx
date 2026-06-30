@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius, shadow } from '@/constants/theme';
+import { lightColors as colors, fonts, radius, lightShadow as shadow } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof MaterialCommunityIcons.glyphMap, outline: keyof typeof MaterialCommunityIcons.glyphMap) {
   const Icon = ({ color, focused }: { color: string; focused: boolean }) => (
