@@ -183,6 +183,20 @@ const resources = {
         confirmPauseMsg: 'Cleaning will be paused until {{date}}.',
         confirmResumeTitle: 'Resume service?',
         confirmResumeMsg: 'Daily cleaning will restart from tomorrow morning.',
+        interiorCleanDay: 'Interior cleaning day',
+        interiorCleanDaySubtitle: 'Select which day of the week to get your interior cleaned',
+        pendingNotice: 'An interior clean has already been done this month. Your new preference ({{day}}) will take effect from the 1st of next month.',
+        confirmChangeTitle: 'Change Cleaning Day?',
+        confirmChangeMsg: 'Do you want to change your weekly interior clean day to {{day}}?',
+        days: {
+          Monday: 'Monday',
+          Tuesday: 'Tuesday',
+          Wednesday: 'Wednesday',
+          Thursday: 'Thursday',
+          Friday: 'Friday',
+          Saturday: 'Saturday',
+          Sunday: 'Sunday',
+        }
       }
     }
   },
@@ -364,6 +378,20 @@ const resources = {
         confirmPauseMsg: 'सफाई {{date}} तक रोक दी जाएगी।',
         confirmResumeTitle: 'सेवा फिर से शुरू करें?',
         confirmResumeMsg: 'दैनिक सफाई कल सुबह से फिर से शुरू हो जाएगी।',
+        interiorCleanDay: 'इंटीरियर सफाई का दिन',
+        interiorCleanDaySubtitle: 'चुनें कि सप्ताह के किस दिन इंटीरियर की सफाई करानी है',
+        pendingNotice: 'इस महीने एक इंटीरियर सफाई पहले ही हो चुकी है। आपकी नई पसंद ({{day}}) अगले महीने की 1 तारीख से प्रभावी होगी।',
+        confirmChangeTitle: 'सफाई का दिन बदलें?',
+        confirmChangeMsg: 'क्या आप अपने साप्ताहिक इंटीरियर सफाई के दिन को {{day}} में बदलना चाहते हैं?',
+        days: {
+          Monday: 'सोमवार',
+          Tuesday: 'मंगलवार',
+          Wednesday: 'बुधवार',
+          Thursday: 'गुरुवार',
+          Friday: 'शुक्रवार',
+          Saturday: 'शनिवार',
+          Sunday: 'रविवार',
+        }
       }
     }
   }
