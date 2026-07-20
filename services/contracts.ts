@@ -29,6 +29,7 @@ export interface AuthService {
   logout(): Promise<void>;
   restoreSession(): Promise<Session | null>;
   completeOnboarding(userUpdates: Partial<User>): Promise<ApiResult<Session>>;
+  registerPushToken(token: string): Promise<ApiResult<void>>;
 }
 
 export interface VehicleService {
@@ -75,6 +76,7 @@ export interface ScheduleService {
   pause(fromIso: string, untilIso: string): Promise<ApiResult<ScheduleState>>;
   resume(): Promise<ApiResult<ScheduleState>>;
   setPreferredSlot(slot: TimeSlot): Promise<ApiResult<ScheduleState>>;
+  updateInteriorDay(day: string): Promise<ApiResult<ScheduleState>>;
 }
 
 export interface CleanerService {

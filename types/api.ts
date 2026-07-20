@@ -160,6 +160,7 @@ export interface AppNotification {
   createdAtIso: string;
   read: boolean;
   serviceId?: string;
+  userId?: string;
 }
 
 export interface ScheduleState {
@@ -167,6 +168,8 @@ export interface ScheduleState {
   pausedFromIso?: string;
   pausedUntilIso?: string;
   isPaused: boolean;
+  interiorCleanDay?: string | null;
+  pendingInteriorCleanDay?: string | null;
 }
 
 export interface CleanerJob {
