@@ -7,23 +7,38 @@ import { NotificationRow } from '@/components/NotificationRow';
 import { EmptyState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/Skeleton';
 import { useApi } from '@/hooks/useApi';
+import { useAuth } from '@/context/AuthContext';
 import { notificationService } from '@/services';
 import { colors, fonts } from '@/constants/theme';
 import type { AppNotification } from '@/types/api';
 
 export default function Notifications() {
   const router = useRouter();
+  const { user } = useAuth();
   const notifications = useApi(() => notificationService.list());
 
   const open = async (n: AppNotification) => {
     await notificationService.markRead(n.id);
     notifications.refetch();
+    
+    const isCleaner = user?.role === 'cleaner';
+
     if (n.type === 'photos' && n.serviceId) {
       router.push({ pathname: '/photos', params: { serviceId: n.serviceId } });
     } else if (n.type === 'billing') {
-      router.push('/(tabs)/plans');
+      if (!isCleaner) {
+        router.push('/(tabs)/plans');
+      }
     } else if (n.type === 'arrival' || n.type === 'completed') {
-      router.push('/(tabs)/history');
+      if (isCleaner) {
+        router.push('/(cleaner-tabs)/history');
+      } else {
+        router.push('/(tabs)/history');
+      }
+    } else if (n.type === 'general') {
+      if (isCleaner) {
+        router.push('/(cleaner-tabs)');
+      }
     }
   };
 

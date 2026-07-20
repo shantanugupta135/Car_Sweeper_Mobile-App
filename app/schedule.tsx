@@ -11,7 +11,7 @@ import { SecondaryButton } from '@/components/SecondaryButton';
 import { EmptyState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/Skeleton';
 import { useApi } from '@/hooks/useApi';
-import { scheduleService } from '@/services';
+import { scheduleService, subscriptionService } from '@/services';
 import { colors, fonts, radius } from '@/constants/theme';
 import type { TimeSlot } from '@/types/api';
 
@@ -22,6 +22,17 @@ const PAUSE_PRESETS = [
   { label: '1 month', days: 30 },
 ];
 
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const WEEKDAY_ABBRS: Record<string, string> = {
+  Monday: 'Mon',
+  Tuesday: 'Tue',
+  Wednesday: 'Wed',
+  Thursday: 'Thu',
+  Friday: 'Fri',
+  Saturday: 'Sat',
+  Sunday: 'Sun',
+};
+
 function isoInDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -31,6 +42,7 @@ function isoInDays(days: number): string {
 export default function Schedule() {
   const { t } = useTranslation();
   const schedule = useApi(() => scheduleService.get());
+  const subscription = useApi(() => subscriptionService.getCurrent());
   const [pauseDays, setPauseDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +51,29 @@ export default function Schedule() {
     await scheduleService.setPreferredSlot(slot);
     await schedule.refetch();
     setBusy(false);
+  };
+
+  const selectDay = async (day: string) => {
+    Alert.alert(
+      t('schedule.confirmChangeTitle'),
+      t('schedule.confirmChangeMsg', { day: t(`schedule.days.${day}`) }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.done'),
+          onPress: async () => {
+            setBusy(true);
+            const res = await scheduleService.updateInteriorDay(day);
+            if (res.error) {
+              Alert.alert('Error', res.error.message);
+            } else {
+              await schedule.refetch();
+            }
+            setBusy(false);
+          },
+        },
+      ]
+    );
   };
 
   const pause = () => {
@@ -74,61 +109,140 @@ export default function Schedule() {
     ]);
   };
 
+  const loading = schedule.loading || subscription.loading;
+  const error = schedule.error || subscription.error;
+  const scheduleData = schedule.data;
+
+  if (loading) {
+    return (
+      <Screen>
+        <AppHeader title={t('schedule.title')} subtitle={t('schedule.subtitle')} />
+        <Skeleton height={120} />
+        <Skeleton height={160} />
+        <Skeleton height={140} />
+      </Screen>
+    );
+  }
+
+  if (error || !scheduleData) {
+    return (
+      <Screen>
+        <AppHeader title={t('schedule.title')} subtitle={t('schedule.subtitle')} />
+        <EmptyState
+          icon="wifi-off"
+          title={t('liveStatus.errLoadStatus')}
+          message={error || 'No schedule data'}
+          actionLabel={t('common.retry')}
+          onAction={() => {
+            schedule.refetch();
+            subscription.refetch();
+          }}
+        />
+      </Screen>
+    );
+  }
+
+  // Determine if active subscription supports interior wash (Premium or Elite)
+  const supportsInterior =
+    subscription.data?.active &&
+    (subscription.data?.planId === 'premium' || subscription.data?.planId === 'elite');
+
   return (
     <Screen>
       <AppHeader title={t('schedule.title')} subtitle={t('schedule.subtitle')} />
 
-      {schedule.loading ? (
-        <>
-          <Skeleton height={120} />
-          <Skeleton height={160} />
-        </>
-      ) : schedule.error ? (
-        <EmptyState icon="wifi-off" title={t('liveStatus.errLoadStatus')} message={schedule.error} actionLabel={t('common.retry')} onAction={schedule.refetch} />
-      ) : schedule.data ? (
-        <>
-          <Text style={styles.sectionTitle}>{t('schedule.preferredSlot')}</Text>
-          <SlotPicker value={schedule.data.preferredSlot} onChange={setSlot} />
+      <Text style={styles.sectionTitle}>{t('schedule.preferredSlot')}</Text>
+      <SlotPicker value={scheduleData.preferredSlot} onChange={setSlot} />
 
-          <Text style={[styles.sectionTitle, styles.sectionGap]}>{t('schedule.vacationMode')}</Text>
-          {schedule.data.isPaused ? (
-            <Card style={styles.pausedCard}>
-              <MaterialCommunityIcons name="pause-circle" size={28} color={colors.warning} />
-              <View style={styles.pausedBody}>
-                <Text style={styles.pausedTitle}>{t('schedule.servicePaused')}</Text>
-                <Text style={styles.pausedSub}>
-                  {schedule.data.pausedFromIso} → {schedule.data.pausedUntilIso}
+      {supportsInterior && (
+        <>
+          <Text style={[styles.sectionTitle, styles.sectionGap]}>{t('schedule.interiorCleanDay')}</Text>
+          <Card>
+            <Text style={styles.cardSubtitle}>{t('schedule.interiorCleanDaySubtitle')}</Text>
+            <View style={styles.daysRow}>
+              {WEEKDAYS.map((day) => {
+                const isActive = scheduleData.interiorCleanDay === day;
+                const isPending = scheduleData.pendingInteriorCleanDay === day;
+                const isSelected = isActive || isPending;
+                const abbr = WEEKDAY_ABBRS[day];
+
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select ${day}`}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => selectDay(day)}
+                    disabled={busy}
+                    style={[
+                      styles.dayButton,
+                      isActive && styles.dayButtonActive,
+                      isPending && styles.dayButtonPending,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dayText,
+                        isActive && styles.dayTextActive,
+                        isPending && styles.dayTextPending,
+                      ]}
+                    >
+                      {abbr}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {scheduleData.pendingInteriorCleanDay && (
+              <View style={styles.noticeContainer}>
+                <MaterialCommunityIcons name="information" size={18} color={colors.warning} />
+                <Text style={styles.noticeText}>
+                  {t('schedule.pendingNotice', { day: t(`schedule.days.${scheduleData.pendingInteriorCleanDay}`) })}
                 </Text>
               </View>
-              <SecondaryButton title={t('schedule.resumeBtn')} onPress={resume} disabled={busy} icon="play" />
-            </Card>
-          ) : (
-            <Card>
-              <Text style={styles.pauseHint}>
-                Going out of town? Pause daily cleaning and resume any time. Unused days are not billed.
-              </Text>
-              <View style={styles.presetRow}>
-                {PAUSE_PRESETS.map((p) => {
-                  const selected = pauseDays === p.days;
-                  return (
-                    <Pressable
-                      key={p.days}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Pause for ${p.label}`}
-                      accessibilityState={{ selected }}
-                      onPress={() => setPauseDays(p.days)}
-                      style={[styles.preset, selected && styles.presetSelected]}
-                    >
-                      <Text style={[styles.presetText, selected && styles.presetTextSelected]}>{p.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <PrimaryButton title={t('schedule.pauseBtn')} onPress={pause} disabled={pauseDays === null || busy} icon="pause" />
-            </Card>
-          )}
+            )}
+          </Card>
         </>
-      ) : null}
+      )}
+
+      <Text style={[styles.sectionTitle, styles.sectionGap]}>{t('schedule.vacationMode')}</Text>
+      {scheduleData.isPaused ? (
+        <Card style={styles.pausedCard}>
+          <MaterialCommunityIcons name="pause-circle" size={28} color={colors.warning} />
+          <View style={styles.pausedBody}>
+            <Text style={styles.pausedTitle}>{t('schedule.servicePaused')}</Text>
+            <Text style={styles.pausedSub}>
+              {scheduleData.pausedFromIso} → {scheduleData.pausedUntilIso}
+            </Text>
+          </View>
+          <SecondaryButton title={t('schedule.resumeBtn')} onPress={resume} disabled={busy} icon="play" />
+        </Card>
+      ) : (
+        <Card>
+          <Text style={styles.pauseHint}>
+            Going out of town? Pause daily cleaning and resume any time. Unused days are not billed.
+          </Text>
+          <View style={styles.presetRow}>
+            {PAUSE_PRESETS.map((p) => {
+              const selected = pauseDays === p.days;
+              return (
+                <Pressable
+                  key={p.days}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pause for ${p.label}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => setPauseDays(p.days)}
+                  style={[styles.preset, selected && styles.presetSelected]}
+                >
+                  <Text style={[styles.presetText, selected && styles.presetTextSelected]}>{p.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <PrimaryButton title={t('schedule.pauseBtn')} onPress={pause} disabled={pauseDays === null || busy} icon="pause" />
+        </Card>
+      )}
     </Screen>
   );
 }
@@ -155,4 +269,32 @@ const styles = StyleSheet.create({
   presetSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   presetText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textMuted },
   presetTextSelected: { color: colors.primary },
+  cardSubtitle: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted, marginBottom: 16 },
+  daysRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, marginBottom: 12 },
+  dayButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayButtonActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  dayButtonPending: { borderColor: colors.warning, backgroundColor: colors.warningSoft },
+  dayText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textMuted },
+  dayTextActive: { color: colors.primary },
+  dayTextPending: { color: colors.warning },
+  noticeContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: colors.warningSoft,
+    borderColor: colors.warningSoft,
+    borderWidth: 1,
+    padding: 10,
+    borderRadius: radius.md,
+    marginTop: 8,
+  },
+  noticeText: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.warning, lineHeight: 16 },
 });

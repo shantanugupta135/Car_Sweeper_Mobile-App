@@ -80,7 +80,7 @@ function addMockOwnerNotifications(db: any, vehicleName: string, plate: string) 
       body: `Before & after photos for your ${vehicleName} are ready to view.`,
       data: { type: 'photos', serviceId: 'svc-001' }
     },
-    trigger: { seconds: 1 }
+    trigger: { seconds: 1 } as any
   }).catch(() => {});
 
   Notifications.scheduleNotificationAsync({
@@ -89,7 +89,7 @@ function addMockOwnerNotifications(db: any, vehicleName: string, plate: string) 
       body: `Exterior wash for your ${vehicleName} (${plate}) was completed.`,
       data: { type: 'completed' }
     },
-    trigger: { seconds: 2 }
+    trigger: { seconds: 2 } as any
   }).catch(() => {});
 }
 
@@ -690,26 +690,38 @@ export const mockCleanerService: CleanerService = {
     let jobs: CleanerJob[] = stored ? JSON.parse(stored) : DEFAULT_CLEANER_JOBS;
     let successCount = 0;
 
+    const drafts: Record<string, any> = {};
+    for (const job of jobs) {
+      const draftKey = `cleaner_draft_${job.id}`;
+      const draftRaw = await AsyncStorage.getItem(draftKey);
+      if (draftRaw) {
+        drafts[job.id] = JSON.parse(draftRaw);
+      }
+    }
+
     await mutateDb((db) => {
       for (let i = 0; i < jobs.length; i++) {
         const job = jobs[i];
-        const draftKey = `cleaner_draft_${job.id}`;
-        const draftRaw = await AsyncStorage.getItem(draftKey);
-        if (draftRaw) {
-          const draft = JSON.parse(draftRaw);
-          if (draft.status === 'failed_sync') {
-            jobs[i] = {
-              ...job,
-              ...draft,
-              status: 'completed' as const
-            };
-            AsyncStorage.removeItem(draftKey);
-            addMockOwnerNotifications(db, job.vehicleName, job.plate);
-            successCount++;
-          }
+        const draft = drafts[job.id];
+        if (draft && draft.status === 'failed_sync') {
+          jobs[i] = {
+            ...job,
+            ...draft,
+            status: 'completed' as const
+          };
+          addMockOwnerNotifications(db, job.vehicleName, job.plate);
+          successCount++;
         }
       }
     });
+
+    for (const job of jobs) {
+      const draft = drafts[job.id];
+      if (draft && draft.status === 'failed_sync') {
+        const draftKey = `cleaner_draft_${job.id}`;
+        await AsyncStorage.removeItem(draftKey);
+      }
+    }
 
     await AsyncStorage.setItem(MOCK_JOBS_KEY, JSON.stringify(jobs));
     return ok({ successCount });
