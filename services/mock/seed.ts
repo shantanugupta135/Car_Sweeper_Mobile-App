@@ -168,4 +168,6 @@ export const seedStats: MonthlyStats = {
 export const seedSchedule: ScheduleState = {
   preferredSlot: '6-8 AM',
   isPaused: false,
+  interiorCleanDay: 'Sunday',
+  pendingInteriorCleanDay: null,
 };
