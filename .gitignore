@@ -31,6 +31,8 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
 .env*.local
 
 # typescript
@@ -43,3 +45,4 @@ app-example
 /android
 .vs/
 .superpowers/
+hs_err_pid*.log

@@ -7,14 +7,6 @@ import { useRouter } from 'expo-router';
 import { useAuth } from './AuthContext';
 import { authService } from '@/services';
 
-// Global handler configuration for foreground notifications
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  } as any),
-});
 
 interface NotificationContextType {
   expoPushToken: string;
@@ -48,6 +40,17 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       console.error('Error registering notifications:', error);
     }
   };
+
+  // Configure foreground notification handler on mount
+  useEffect(() => {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      } as any),
+    });
+  }, []);
 
   // Register on mount / authentication state change
   useEffect(() => {

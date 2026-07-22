@@ -183,6 +183,8 @@ export interface CleanerJob {
   stepsDone: Record<string, boolean>;
   beforeUri: string | null;
   afterUri: string | null;
+  intBeforeUri?: string | null;
+  intAfterUri?: string | null;
   status: 'pending' | 'completed' | 'syncing' | 'failed_sync';
 }
 

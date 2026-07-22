@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { AppHeader } from '@/components/AppHeader';
-import { cleanerService } from '@/services';
+import { cleanerService, notificationService } from '@/services';
+import { NotificationBell } from '@/components/NotificationBell';
 import type { CleanerSocietyTask } from '@/types/api';
 import { lightColors as colors, fonts, lightShadow as shadow, radius } from '@/constants/theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,6 +19,7 @@ export default function Tasks() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   
   // Progress calculations
   const [totalWashes, setTotalWashes] = useState(0);
@@ -29,7 +31,15 @@ export default function Tasks() {
     const offlineVal = await AsyncStorage.getItem(OFFLINE_MODE_KEY);
     setIsOfflineMode(offlineVal === 'true');
 
-    const res = await cleanerService.getTasks();
+    const [res, unreadRes] = await Promise.all([
+      cleanerService.getTasks(),
+      notificationService.unreadCount()
+    ]);
+
+    if (!unreadRes.error) {
+      setUnreadCount(unreadRes.data);
+    }
+
     if (!res.error) {
       setTasks(res.data);
       
@@ -95,7 +105,12 @@ export default function Tasks() {
   if (loading && tasks.length === 0) {
     return (
       <Screen scroll={false} theme="light">
-        <AppHeader title={t('cleanerTasks.title')} backable={false} theme="light" />
+        <AppHeader 
+          title={t('cleanerTasks.title')} 
+          backable={false} 
+          theme="light" 
+          right={<NotificationBell unread={unreadCount} onPress={() => router.push('/notifications')} theme="light" />}
+        />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -105,7 +120,12 @@ export default function Tasks() {
 
   return (
     <Screen scroll={false} theme="light">
-      <AppHeader title={t('cleanerTasks.title')} backable={false} theme="light" />
+      <AppHeader 
+        title={t('cleanerTasks.title')} 
+        backable={false} 
+        theme="light" 
+        right={<NotificationBell unread={unreadCount} onPress={() => router.push('/notifications')} theme="light" />}
+      />
       
       {/* Daily Progress Dashboard */}
       <View style={styles.dashboard}>

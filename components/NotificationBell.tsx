@@ -1,21 +1,26 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, lightColors, fonts, radius } from '@/constants/theme';
 
-export function NotificationBell({ unread, onPress }: { unread: number; onPress: () => void }) {
+export function NotificationBell({ unread, onPress, theme = 'dark' }: { unread: number; onPress: () => void; theme?: 'dark' | 'light' }) {
+  const currentColors = theme === 'light' ? lightColors : colors;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: currentColors.card, borderColor: currentColors.border },
+        pressed && styles.pressed
+      ]}
       hitSlop={8}
     >
-      <MaterialCommunityIcons name="bell-outline" size={22} color={colors.text} />
+      <MaterialCommunityIcons name="bell-outline" size={22} color={currentColors.text} />
       {unread > 0 && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+        <View style={[styles.badge, { backgroundColor: currentColors.danger }]}>
+          <Text style={[styles.badgeText, { color: currentColors.onPrimary }]}>{unread > 9 ? '9+' : unread}</Text>
         </View>
       )}
     </Pressable>
@@ -27,9 +32,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -41,10 +44,9 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  badgeText: { fontFamily: fonts.bold, fontSize: 9, color: colors.onPrimary },
+  badgeText: { fontFamily: fonts.bold, fontSize: 9 },
 });

@@ -17,7 +17,8 @@ export const supabaseNotificationService: NotificationService = {
       body: n.body,
       createdAtIso: n.created_at_iso,
       read: n.read,
-      serviceId: n.service_id
+      serviceId: n.service_id,
+      userId: n.user_id
     }));
     return { data: mapped as AppNotification[] };
   },

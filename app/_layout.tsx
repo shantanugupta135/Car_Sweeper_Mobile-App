@@ -16,6 +16,7 @@ import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { NotificationProvider } from '@/context/NotificationContext';
 import i18n, { initI18n, LANGUAGE_KEY } from '@/services/i18n';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,22 +46,18 @@ function RootNavigator() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
-      {!user ? (
-        <>
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="(auth)" />
-        </>
-      ) : (
-        <>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="cleaning-status" />
-          <Stack.Screen name="rating" />
-          <Stack.Screen name="complaint" />
-          <Stack.Screen name="photos" />
-          <Stack.Screen name="notifications" />
-          <Stack.Screen name="schedule" />
-        </>
-      )}
+      <Stack.Screen name="onboarding" />
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(cleaner-tabs)" />
+      <Stack.Screen name="(setup)" />
+      <Stack.Screen name="cleaning-status" />
+      <Stack.Screen name="rating" />
+      <Stack.Screen name="complaint" />
+      <Stack.Screen name="photos" />
+      <Stack.Screen name="notifications" />
+      <Stack.Screen name="schedule" />
+      <Stack.Screen name="job/[id]" />
     </Stack>
   );
 }
@@ -90,8 +87,10 @@ export default function Layout() {
 
   return (
     <AuthProvider>
-      <RootNavigator />
-      <StatusBar style="light" />
+      <NotificationProvider>
+        <RootNavigator />
+        <StatusBar style="light" />
+      </NotificationProvider>
     </AuthProvider>
   );
 }

@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   AuthService,
+  CleanerService,
   CleaningService,
   FeedbackService,
   HistoryService,
@@ -9,112 +9,149 @@ import type {
   StatsService,
   SubscriptionService,
   VehicleService,
-  CleanerService,
-} from '@/services/contracts';
-import type { Session, User, Vehicle, CleanerJob, CleanerSocietyTask } from '@/types/api';
-import * as Notifications from 'expo-notifications';
-import { complaintIssues, seedPlans, seedStats, seedUser, societies } from './seed';
-import { delay, fail, getDb, mutateDb, ok } from './store';
+} from "@/services/contracts";
+import type {
+  CleanerJob,
+  CleanerSocietyTask,
+  Session,
+  User,
+  Vehicle,
+} from "@/types/api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  complaintIssues,
+  seedPlans,
+  seedStats,
+  seedUser,
+  societies,
+} from "./seed";
+import { delay, fail, getDb, mutateDb, ok } from "./store";
+// Lazy import to avoid expo-notifications module-level side effects during route discovery
+function getNotifications() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("expo-notifications") as typeof import("expo-notifications");
+}
 
-const TOKEN_KEY = 'carsglow_token';
-const USER_KEY = 'carsglow_user';
+const TOKEN_KEY = "carsglow_token";
+const USER_KEY = "carsglow_user";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 function initialsOf(name: string): string {
   return name
-    .split(' ')
+    .split(" ")
     .filter(Boolean)
     .map((p) => p[0])
-    .join('')
+    .join("")
     .slice(0, 2)
     .toUpperCase();
 }
 
-function addMockOwnerNotifications(db: any, vehicleName: string, plate: string) {
+function addMockOwnerNotifications(
+  db: any,
+  vehicleName: string,
+  plate: string,
+) {
   const arrId = `ntf-arr-${Date.now()}-${Math.random()}`;
   const phoId = `ntf-pho-${Date.now()}-${Math.random()}`;
   const compId = `ntf-comp-${Date.now()}-${Math.random()}`;
 
   db.notifications.push({
     id: arrId,
-    type: 'arrival',
-    title: 'Cleaner Arrived',
+    type: "arrival",
+    title: "Cleaner Arrived",
     body: `Rajesh Kumar has arrived and started cleaning your ${vehicleName}.`,
     createdAtIso: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
     read: false,
-    userId: 'usr-001'
+    userId: "usr-001",
   });
   db.notifications.push({
     id: phoId,
-    type: 'photos',
-    title: 'Wash Photos Ready',
+    type: "photos",
+    title: "Wash Photos Ready",
     body: `Before & after photos for your ${vehicleName} are ready to view.`,
     createdAtIso: new Date(Date.now() - 10 * 1000).toISOString(),
     read: false,
-    userId: 'usr-001'
+    userId: "usr-001",
   });
   db.notifications.push({
     id: compId,
-    type: 'completed',
-    title: 'Wash Completed',
+    type: "completed",
+    title: "Wash Completed",
     body: `Exterior wash for your ${vehicleName} (${plate}) was completed.`,
     createdAtIso: new Date().toISOString(),
     read: false,
-    userId: 'usr-001'
+    userId: "usr-001",
   });
 
   // Trigger native OS-level notifications immediately / staggered
-  Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Cleaner Arrived',
-      body: `Rajesh Kumar has arrived and started cleaning your ${vehicleName}.`,
-      data: { type: 'arrival' }
-    },
-    trigger: null
-  }).catch(() => {});
+  getNotifications()
+    .scheduleNotificationAsync({
+      content: {
+        title: "Cleaner Arrived",
+        body: `Rajesh Kumar has arrived and started cleaning your ${vehicleName}.`,
+        data: { type: "arrival" },
+      },
+      trigger: null,
+    })
+    .catch(() => {});
 
-  Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Wash Photos Ready',
-      body: `Before & after photos for your ${vehicleName} are ready to view.`,
-      data: { type: 'photos', serviceId: 'svc-001' }
-    },
-    trigger: { seconds: 1 } as any
-  }).catch(() => {});
+  getNotifications()
+    .scheduleNotificationAsync({
+      content: {
+        title: "Wash Photos Ready",
+        body: `Before & after photos for your ${vehicleName} are ready to view.`,
+        data: { type: "photos", serviceId: "svc-001" },
+      },
+      trigger: { seconds: 1 } as any,
+    })
+    .catch(() => {});
 
-  Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Wash Completed',
-      body: `Exterior wash for your ${vehicleName} (${plate}) was completed.`,
-      data: { type: 'completed' }
-    },
-    trigger: { seconds: 2 } as any
-  }).catch(() => {});
+  getNotifications()
+    .scheduleNotificationAsync({
+      content: {
+        title: "Wash Completed",
+        body: `Exterior wash for your ${vehicleName} (${plate}) was completed.`,
+        data: { type: "completed" },
+      },
+      trigger: { seconds: 2 } as any,
+    })
+    .catch(() => {});
 }
 
 export const mockAuthService: AuthService = {
   async sendOtp(phone) {
     await delay();
-    if (phone.replace(/\D/g, '').length !== 10) return fail('invalid_phone', 'Enter a valid 10-digit phone number.');
+    if (phone.replace(/\D/g, "").length !== 10)
+      return fail("invalid_phone", "Enter a valid 10-digit phone number.");
     return ok(true);
   },
   async verifyOtp(phone, otp) {
     await delay();
-    if (otp !== '123456') return fail('invalid_otp', 'Invalid OTP. Use 123456.');
-    const cleanPhone = phone.replace(/\D/g, '');
-    const isCleaner = cleanPhone === '9930055667';
-    
-    // For demonstration, let's treat any number other than the two mock numbers as a new user.
-    const isNewUser = cleanPhone !== '9930055667' && cleanPhone !== '9820012345';
+    if (otp !== "123456")
+      return fail("invalid_otp", "Invalid OTP. Use 123456.");
+    const cleanPhone = phone.replace(/\D/g, "");
+    const isCleaner = cleanPhone === "9930055667";
 
-    const user: User = { 
-      ...seedUser, 
+    // For demonstration, let's treat any number other than the two mock numbers as a new user.
+    const isNewUser =
+      cleanPhone !== "9930055667" && cleanPhone !== "9820012345";
+
+    const user: User = {
+      ...seedUser,
       id: `usr-${Date.now()}`,
       phone: cleanPhone,
-      email: isCleaner ? 'cleaner@example.com' : (isNewUser ? '' : 'owner@example.com'),
-      name: isNewUser ? 'New User' : (isCleaner ? 'Rajesh Kumar' : 'Aarav Kapoor'),
-      role: isCleaner ? 'cleaner' : 'owner'
+      email: isCleaner
+        ? "cleaner@example.com"
+        : isNewUser
+          ? ""
+          : "owner@example.com",
+      name: isNewUser
+        ? "New User"
+        : isCleaner
+          ? "Rajesh Kumar"
+          : "Aarav Kapoor",
+      role: isCleaner ? "cleaner" : "owner",
     };
     const session: Session = { token: `mock-${Date.now()}`, user };
     await AsyncStorage.multiSet([
@@ -127,12 +164,12 @@ export const mockAuthService: AuthService = {
     await delay();
     // Simulate a Google login that usually implies a new user for this flow demonstration
     const isNewUser = true;
-    const user: User = { 
-      ...seedUser, 
+    const user: User = {
+      ...seedUser,
       id: `usr-${Date.now()}`,
-      name: 'Google User',
-      email: 'google@example.com',
-      role: 'owner'
+      name: "Google User",
+      email: "google@example.com",
+      role: "owner",
     };
     const session: Session = { token: `mock-google-${Date.now()}`, user };
     await AsyncStorage.multiSet([
@@ -144,7 +181,7 @@ export const mockAuthService: AuthService = {
   async completeOnboarding(userUpdates) {
     await delay();
     const rawUser = await AsyncStorage.getItem(USER_KEY);
-    if (!rawUser) return fail('no_session', 'Not logged in');
+    if (!rawUser) return fail("no_session", "Not logged in");
     const user: User = { ...JSON.parse(rawUser), ...userUpdates };
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
     return ok({ token: `mock-update-${Date.now()}`, user });
@@ -170,7 +207,7 @@ export const mockAuthService: AuthService = {
   },
   async registerPushToken(token: string) {
     return ok(undefined);
-  }
+  },
 };
 
 export const mockVehicleService: VehicleService = {
@@ -182,7 +219,7 @@ export const mockVehicleService: VehicleService = {
   async add(input) {
     await delay();
     if (input.registrationNumber.trim().length < 4) {
-      return fail('invalid_registration', 'Enter a valid registration number.');
+      return fail("invalid_registration", "Enter a valid registration number.");
     }
     const vehicle: Vehicle = {
       id: `veh-${Date.now()}`,
@@ -198,23 +235,25 @@ export const mockVehicleService: VehicleService = {
       db.vehicles.push(vehicle);
       db.notifications.push({
         id: `ntf-veh-${Date.now()}`,
-        type: 'general',
-        title: 'New Vehicle Assigned',
+        type: "general",
+        title: "New Vehicle Assigned",
         body: `A new ${input.type} (${input.registrationNumber.toUpperCase()}) in ${input.societyName} (Slot ${input.parkingSlot}) requires daily washing.`,
         createdAtIso: new Date().toISOString(),
         read: false,
-        role: 'cleaner'
+        role: "cleaner",
       } as any);
     });
 
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'New Vehicle Assigned',
-        body: `A new ${input.type} (${input.registrationNumber.toUpperCase()}) in ${input.societyName} (Slot ${input.parkingSlot}) requires daily washing.`,
-        data: { type: 'general' }
-      },
-      trigger: null
-    }).catch(() => {});
+    getNotifications()
+      .scheduleNotificationAsync({
+        content: {
+          title: "New Vehicle Assigned",
+          body: `A new ${input.type} (${input.registrationNumber.toUpperCase()}) in ${input.societyName} (Slot ${input.parkingSlot}) requires daily washing.`,
+          data: { type: "general" },
+        },
+        trigger: null,
+      })
+      .catch(() => {});
     return ok(vehicle);
   },
   async remove(vehicleId) {
@@ -251,7 +290,7 @@ export const mockSubscriptionService: SubscriptionService = {
   async subscribe(planId) {
     await delay();
     const plan = seedPlans.find((p) => p.id === planId);
-    if (!plan) return fail('unknown_plan', 'That plan is not available.');
+    if (!plan) return fail("unknown_plan", "That plan is not available.");
     const sub = {
       planId: plan.id,
       planName: plan.name,
@@ -264,23 +303,25 @@ export const mockSubscriptionService: SubscriptionService = {
       db.subscription = sub;
       db.notifications.push({
         id: `ntf-sub-${Date.now()}`,
-        type: 'billing',
-        title: 'Subscription Active',
+        type: "billing",
+        title: "Subscription Active",
         body: `Your subscription to ${plan.name} is active. Enjoy daily washes!`,
         createdAtIso: new Date().toISOString(),
         read: false,
-        userId: 'usr-001'
+        userId: "usr-001",
       });
     });
 
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Subscription Active',
-        body: `Your subscription to ${plan.name} is active. Enjoy daily washes!`,
-        data: { type: 'billing' }
-      },
-      trigger: null
-    }).catch(() => {});
+    getNotifications()
+      .scheduleNotificationAsync({
+        content: {
+          title: "Subscription Active",
+          body: `Your subscription to ${plan.name} is active. Enjoy daily washes!`,
+          data: { type: "billing" },
+        },
+        trigger: null,
+      })
+      .catch(() => {});
     return ok(sub);
   },
 };
@@ -289,7 +330,9 @@ export const mockHistoryService: HistoryService = {
   async list(vehicleId) {
     await delay();
     const db = await getDb();
-    const records = vehicleId ? db.history.filter((r) => r.vehicleId === vehicleId) : db.history;
+    const records = vehicleId
+      ? db.history.filter((r) => r.vehicleId === vehicleId)
+      : db.history;
     return ok([...records].sort((a, b) => (a.dateIso < b.dateIso ? 1 : -1)));
   },
   async getPhotos(serviceId) {
@@ -306,44 +349,54 @@ export const mockFeedbackService: FeedbackService = {
   },
   async submitComplaint(input) {
     await delay();
-    if (!input.issueId) return fail('missing_issue', 'Select an issue type.');
+    if (!input.issueId) return fail("missing_issue", "Select an issue type.");
     const complaint = {
       id: `cmp-${Date.now()}`,
       issueId: input.issueId,
       description: input.description,
       vehicleId: input.vehicleId,
       createdAtIso: new Date().toISOString(),
-      status: 'open' as const,
+      status: "open" as const,
     };
     await mutateDb((db) => {
       db.complaints.push(complaint);
-      const vehicle = db.vehicles.find((v) => v.id === input.vehicleId) || { name: 'BMW 5 Series', registrationNumber: 'MH 02 AB 1234' };
-      const issueText = complaintIssues.find((i) => i.id === input.issueId)?.label || 'Wash Issue';
+      const vehicle = db.vehicles.find((v) => v.id === input.vehicleId) || {
+        name: "BMW 5 Series",
+        registrationNumber: "MH 02 AB 1234",
+      };
+      const issueText =
+        complaintIssues.find((i) => i.id === input.issueId)?.label ||
+        "Wash Issue";
       db.notifications.push({
         id: `ntf-cmp-${Date.now()}`,
-        type: 'general',
-        title: 'Complaint Raised',
+        type: "general",
+        title: "Complaint Raised",
         body: `A complaint was raised for ${vehicle.name} (${vehicle.registrationNumber}) regarding ${issueText}: "${input.description}"`,
         createdAtIso: new Date().toISOString(),
         read: false,
-        role: 'cleaner'
+        role: "cleaner",
       } as any);
     });
 
-    const issueLabel = complaintIssues.find((i) => i.id === input.issueId)?.label || 'Wash Issue';
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Complaint Raised',
-        body: `A complaint was raised for vehicle MH 02 AB 1234 regarding ${issueLabel}.`,
-        data: { type: 'general' }
-      },
-      trigger: null
-    }).catch(() => {});
+    const issueLabel =
+      complaintIssues.find((i) => i.id === input.issueId)?.label ||
+      "Wash Issue";
+    getNotifications()
+      .scheduleNotificationAsync({
+        content: {
+          title: "Complaint Raised",
+          body: `A complaint was raised for vehicle MH 02 AB 1234 regarding ${issueLabel}.`,
+          data: { type: "general" },
+        },
+        trigger: null,
+      })
+      .catch(() => {});
     return ok(complaint);
   },
   async submitRating(input) {
     await delay();
-    if (input.stars < 1 || input.stars > 5) return fail('invalid_stars', 'Pick a rating from 1 to 5 stars.');
+    if (input.stars < 1 || input.stars > 5)
+      return fail("invalid_stars", "Pick a rating from 1 to 5 stars.");
     await mutateDb((db) => {
       const record = db.history.find((r) => r.id === input.serviceId);
       if (record) record.rating = input.stars;
@@ -367,13 +420,17 @@ export const mockNotificationService: NotificationService = {
     if (!userRaw) return ok([]);
     const user = JSON.parse(userRaw);
     const filtered = db.notifications.filter((n: any) => {
-      if (user.role === 'cleaner') {
-        return n.userId === user.id || n.role === 'cleaner';
+      if (user.role === "cleaner") {
+        return n.userId === user.id || n.role === "cleaner";
       } else {
-        return n.userId === user.id || (!n.userId && (!n.role || n.role === 'owner'));
+        return (
+          n.userId === user.id || (!n.userId && (!n.role || n.role === "owner"))
+        );
       }
     });
-    return ok([...filtered].sort((a, b) => (a.createdAtIso < b.createdAtIso ? 1 : -1)));
+    return ok(
+      [...filtered].sort((a, b) => (a.createdAtIso < b.createdAtIso ? 1 : -1)),
+    );
   },
   async markRead(id) {
     await mutateDb((db) => {
@@ -390,9 +447,11 @@ export const mockNotificationService: NotificationService = {
         if (raw) {
           const user = JSON.parse(raw);
           db.notifications.forEach((n: any) => {
-            const isForUser = user.role === 'cleaner' 
-              ? (n.userId === user.id || n.role === 'cleaner')
-              : (n.userId === user.id || (!n.userId && (!n.role || n.role === 'owner')));
+            const isForUser =
+              user.role === "cleaner"
+                ? n.userId === user.id || n.role === "cleaner"
+                : n.userId === user.id ||
+                  (!n.userId && (!n.role || n.role === "owner"));
             if (isForUser) {
               n.read = true;
             }
@@ -409,10 +468,12 @@ export const mockNotificationService: NotificationService = {
     if (!userRaw) return ok(0);
     const user = JSON.parse(userRaw);
     const filtered = db.notifications.filter((n: any) => {
-      if (user.role === 'cleaner') {
-        return n.userId === user.id || n.role === 'cleaner';
+      if (user.role === "cleaner") {
+        return n.userId === user.id || n.role === "cleaner";
       } else {
-        return n.userId === user.id || (!n.userId && (!n.role || n.role === 'owner'));
+        return (
+          n.userId === user.id || (!n.userId && (!n.role || n.role === "owner"))
+        );
       }
     });
     return ok(filtered.filter((n) => !n.read).length);
@@ -423,75 +484,109 @@ export const mockScheduleService: ScheduleService = {
   async get() {
     await delay();
     const db = await getDb();
-    
+
     // Promote pending interior clean day if we are in a new calendar month
     const now = new Date();
     const currentMonthStr = now.toISOString().slice(0, 7); // YYYY-MM
-    const lastUpdatedRaw = await AsyncStorage.getItem('carsglow_schedule_last_updated_month');
-    
-    if (db.schedule.pendingInteriorCleanDay && lastUpdatedRaw && lastUpdatedRaw !== currentMonthStr) {
+    const lastUpdatedRaw = await AsyncStorage.getItem(
+      "carsglow_schedule_last_updated_month",
+    );
+
+    if (
+      db.schedule.pendingInteriorCleanDay &&
+      lastUpdatedRaw &&
+      lastUpdatedRaw !== currentMonthStr
+    ) {
       await mutateDb((d) => {
         d.schedule.interiorCleanDay = d.schedule.pendingInteriorCleanDay;
         d.schedule.pendingInteriorCleanDay = null;
       });
-      await AsyncStorage.setItem('carsglow_schedule_last_updated_month', currentMonthStr);
+      await AsyncStorage.setItem(
+        "carsglow_schedule_last_updated_month",
+        currentMonthStr,
+      );
     } else if (!lastUpdatedRaw) {
-      await AsyncStorage.setItem('carsglow_schedule_last_updated_month', currentMonthStr);
+      await AsyncStorage.setItem(
+        "carsglow_schedule_last_updated_month",
+        currentMonthStr,
+      );
     }
-    
+
     return ok(db.schedule);
   },
   async pause(fromIso, untilIso) {
     await delay();
     const db = await mutateDb((d) => {
-      d.schedule = { ...d.schedule, isPaused: true, pausedFromIso: fromIso, pausedUntilIso: untilIso };
-      const primaryVehicle = d.vehicles[0] || { name: 'BMW 5 Series', registrationNumber: 'MH 02 AB 1234', parkingSlot: 'B2-045' };
+      d.schedule = {
+        ...d.schedule,
+        isPaused: true,
+        pausedFromIso: fromIso,
+        pausedUntilIso: untilIso,
+      };
+      const primaryVehicle = d.vehicles[0] || {
+        name: "BMW 5 Series",
+        registrationNumber: "MH 02 AB 1234",
+        parkingSlot: "B2-045",
+      };
       d.notifications.push({
         id: `ntf-pause-${Date.now()}`,
-        type: 'general',
-        title: 'Service Paused',
+        type: "general",
+        title: "Service Paused",
         body: `Washing for ${primaryVehicle.name} (${primaryVehicle.registrationNumber}) in Slot ${primaryVehicle.parkingSlot} is paused from ${fromIso} to ${untilIso}.`,
         createdAtIso: new Date().toISOString(),
         read: false,
-        role: 'cleaner'
+        role: "cleaner",
       } as any);
     });
 
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Service Paused',
-        body: `Washing is paused from ${fromIso} to ${untilIso}.`,
-        data: { type: 'general' }
-      },
-      trigger: null
-    }).catch(() => {});
+    getNotifications()
+      .scheduleNotificationAsync({
+        content: {
+          title: "Service Paused",
+          body: `Washing is paused from ${fromIso} to ${untilIso}.`,
+          data: { type: "general" },
+        },
+        trigger: null,
+      })
+      .catch(() => {});
 
     return ok(db.schedule);
   },
   async resume() {
     await delay();
     const db = await mutateDb((d) => {
-      d.schedule = { ...d.schedule, isPaused: false, pausedFromIso: undefined, pausedUntilIso: undefined };
-      const primaryVehicle = d.vehicles[0] || { name: 'BMW 5 Series', registrationNumber: 'MH 02 AB 1234', parkingSlot: 'B2-045' };
+      d.schedule = {
+        ...d.schedule,
+        isPaused: false,
+        pausedFromIso: undefined,
+        pausedUntilIso: undefined,
+      };
+      const primaryVehicle = d.vehicles[0] || {
+        name: "BMW 5 Series",
+        registrationNumber: "MH 02 AB 1234",
+        parkingSlot: "B2-045",
+      };
       d.notifications.push({
         id: `ntf-resume-${Date.now()}`,
-        type: 'general',
-        title: 'Service Resumed',
+        type: "general",
+        title: "Service Resumed",
         body: `Washing for ${primaryVehicle.name} (${primaryVehicle.registrationNumber}) in Slot ${primaryVehicle.parkingSlot} has been resumed.`,
         createdAtIso: new Date().toISOString(),
         read: false,
-        role: 'cleaner'
+        role: "cleaner",
       } as any);
     });
 
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Service Resumed',
-        body: 'Washing service has been resumed.',
-        data: { type: 'general' }
-      },
-      trigger: null
-    }).catch(() => {});
+    getNotifications()
+      .scheduleNotificationAsync({
+        content: {
+          title: "Service Resumed",
+          body: "Washing service has been resumed.",
+          data: { type: "general" },
+        },
+        trigger: null,
+      })
+      .catch(() => {});
 
     return ok(db.schedule);
   },
@@ -505,18 +600,18 @@ export const mockScheduleService: ScheduleService = {
   async updateInteriorDay(day) {
     await delay();
     const db = await getDb();
-    
+
     // Check if an interior wash already occurred this month
     const now = new Date();
     const currentMonthPrefix = now.toISOString().slice(0, 7); // YYYY-MM
-    
+
     const interiorCleanCompletedThisMonth = db.history.some(
       (record) =>
-        record.status === 'completed' &&
-        (record.type === 'Interior Clean' || record.type === 'Full Service') &&
-        record.dateIso.startsWith(currentMonthPrefix)
+        record.status === "completed" &&
+        (record.type === "Interior Clean" || record.type === "Full Service") &&
+        record.dateIso.startsWith(currentMonthPrefix),
     );
-    
+
     await mutateDb((d) => {
       if (interiorCleanCompletedThisMonth) {
         d.schedule.pendingInteriorCleanDay = day;
@@ -525,56 +620,59 @@ export const mockScheduleService: ScheduleService = {
         d.schedule.pendingInteriorCleanDay = null;
       }
     });
-    
+
     // Store current month as last updated month
-    await AsyncStorage.setItem('carsglow_schedule_last_updated_month', currentMonthPrefix);
-    
+    await AsyncStorage.setItem(
+      "carsglow_schedule_last_updated_month",
+      currentMonthPrefix,
+    );
+
     return ok(db.schedule);
   },
 };
 
-const MOCK_JOBS_KEY = 'carsglow_cleaner_jobs';
-const OFFLINE_MODE_KEY = 'carsglow_mock_offline';
+const MOCK_JOBS_KEY = "carsglow_cleaner_jobs";
+const OFFLINE_MODE_KEY = "carsglow_mock_offline";
 
 const DEFAULT_CLEANER_JOBS: CleanerJob[] = [
   {
-    id: 'job1',
-    vehicleName: 'Honda Civic',
-    plate: 'KA01AB1234',
-    slot: 'A-12',
-    societyName: 'Sunnyville Society',
+    id: "job1",
+    vehicleName: "Honda Civic",
+    plate: "KA01AB1234",
+    slot: "A-12",
+    societyName: "Sunnyville Society",
     requiresInterior: true,
-    keyStatus: 'guard',
+    keyStatus: "guard",
     stepsDone: { ext: false, int: false, tire: false },
     beforeUri: null,
     afterUri: null,
-    status: 'pending'
+    status: "pending",
   },
   {
-    id: 'job2',
-    vehicleName: 'Hyundai Creta',
-    plate: 'KA05XY9876',
-    slot: 'B-34',
-    societyName: 'Prestige Park',
+    id: "job2",
+    vehicleName: "Hyundai Creta",
+    plate: "KA05XY9876",
+    slot: "B-34",
+    societyName: "Prestige Park",
     requiresInterior: false,
     stepsDone: { ext: false, int: false, tire: false },
     beforeUri: null,
     afterUri: null,
-    status: 'pending'
+    status: "pending",
   },
   {
-    id: 'job3',
-    vehicleName: 'Tesla Model 3',
-    plate: 'KA03ZZ5555',
-    slot: 'C-08',
-    societyName: 'Sunnyville Society',
+    id: "job3",
+    vehicleName: "Tesla Model 3",
+    plate: "KA03ZZ5555",
+    slot: "C-08",
+    societyName: "Sunnyville Society",
     requiresInterior: true,
-    keyStatus: 'guard',
+    keyStatus: "guard",
     stepsDone: { ext: true, int: true, tire: true },
-    beforeUri: 'https://images.unsplash.com/photo-1563720223185-11003d516935',
-    afterUri: 'https://images.unsplash.com/photo-1563720223185-11003d516935',
-    status: 'completed'
-  }
+    beforeUri: "https://images.unsplash.com/photo-1563720223185-11003d516935",
+    afterUri: "https://images.unsplash.com/photo-1563720223185-11003d516935",
+    status: "completed",
+  },
 ];
 
 export const mockCleanerService: CleanerService = {
@@ -599,7 +697,7 @@ export const mockCleanerService: CleanerService = {
           return { ...job, ...draft };
         }
         return job;
-      })
+      }),
     );
 
     // Group by society
@@ -613,7 +711,7 @@ export const mockCleanerService: CleanerService = {
 
     const tasks: CleanerSocietyTask[] = Object.keys(groups).map((title) => ({
       title,
-      data: groups[title]
+      data: groups[title],
     }));
 
     return ok(tasks);
@@ -636,7 +734,7 @@ export const mockCleanerService: CleanerService = {
 
   async completeJob(jobId) {
     await delay();
-    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === 'true';
+    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === "true";
 
     // Fetch the draft to get current progress
     const draftKey = `cleaner_draft_${jobId}`;
@@ -645,25 +743,25 @@ export const mockCleanerService: CleanerService = {
 
     if (isOffline) {
       // Save locally as failed_sync to represent "completed, but pending sync"
-      const updatedDraft = { ...draft, status: 'failed_sync' as const };
+      const updatedDraft = { ...draft, status: "failed_sync" as const };
       await AsyncStorage.setItem(draftKey, JSON.stringify(updatedDraft));
-      return fail('offline_error', 'Device is offline. Saved to sync later.');
+      return fail("offline_error", "Device is offline. Saved to sync later.");
     }
 
     // Success sync: Merge updates into MOCK_JOBS_KEY and clean up the draft
     let stored = await AsyncStorage.getItem(MOCK_JOBS_KEY);
     let jobs: CleanerJob[] = stored ? JSON.parse(stored) : DEFAULT_CLEANER_JOBS;
 
-    const targetJob = jobs.find(j => j.id === jobId);
-    const vehicleName = targetJob?.vehicleName || 'BMW 5 Series';
-    const plate = targetJob?.plate || 'MH 02 AB 1234';
+    const targetJob = jobs.find((j) => j.id === jobId);
+    const vehicleName = targetJob?.vehicleName || "BMW 5 Series";
+    const plate = targetJob?.plate || "MH 02 AB 1234";
 
     jobs = jobs.map((job) => {
       if (job.id === jobId) {
         return {
           ...job,
           ...draft,
-          status: 'completed' as const
+          status: "completed" as const,
         };
       }
       return job;
@@ -681,9 +779,9 @@ export const mockCleanerService: CleanerService = {
 
   async syncOfflineJobs() {
     await delay();
-    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === 'true';
+    const isOffline = (await AsyncStorage.getItem(OFFLINE_MODE_KEY)) === "true";
     if (isOffline) {
-      return fail('offline_error', 'Cannot sync while offline.');
+      return fail("offline_error", "Cannot sync while offline.");
     }
 
     let stored = await AsyncStorage.getItem(MOCK_JOBS_KEY);
@@ -703,11 +801,11 @@ export const mockCleanerService: CleanerService = {
       for (let i = 0; i < jobs.length; i++) {
         const job = jobs[i];
         const draft = drafts[job.id];
-        if (draft && draft.status === 'failed_sync') {
+        if (draft && draft.status === "failed_sync") {
           jobs[i] = {
             ...job,
             ...draft,
-            status: 'completed' as const
+            status: "completed" as const,
           };
           addMockOwnerNotifications(db, job.vehicleName, job.plate);
           successCount++;
@@ -717,7 +815,7 @@ export const mockCleanerService: CleanerService = {
 
     for (const job of jobs) {
       const draft = drafts[job.id];
-      if (draft && draft.status === 'failed_sync') {
+      if (draft && draft.status === "failed_sync") {
         const draftKey = `cleaner_draft_${job.id}`;
         await AsyncStorage.removeItem(draftKey);
       }
@@ -725,5 +823,5 @@ export const mockCleanerService: CleanerService = {
 
     await AsyncStorage.setItem(MOCK_JOBS_KEY, JSON.stringify(jobs));
     return ok({ successCount });
-  }
+  },
 };
