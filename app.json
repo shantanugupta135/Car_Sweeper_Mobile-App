@@ -5,14 +5,17 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "carsglow",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "package": "com.carsglow.app",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0F1511"
       },
       "edgeToEdgeEnabled": true,
