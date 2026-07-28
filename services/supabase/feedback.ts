@@ -10,10 +10,21 @@ export const supabaseFeedbackService: FeedbackService = {
   },
 
   async submitComplaint(input: ComplaintInput): Promise<ApiResult<Complaint>> {
+    // Attach the most recent job for this vehicle so the admin portal can show
+    // the cleaner and the before/after photos alongside the complaint.
+    const { data: recentJob } = await supabase
+      .from('cleaning_jobs')
+      .select('id')
+      .eq('vehicle_id', input.vehicleId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
     const { data, error } = await supabase.from('complaints').insert({
       issue_id: input.issueId,
       description: input.description,
-      vehicle_id: input.vehicleId
+      vehicle_id: input.vehicleId,
+      job_id: recentJob?.id ?? null
     }).select().single();
 
     if (error) return { error: { code: 'DB_ERROR', message: error.message } };
@@ -24,7 +35,7 @@ export const supabaseFeedbackService: FeedbackService = {
         description: data.description,
         vehicleId: data.vehicle_id,
         createdAtIso: data.created_at_iso,
-        status: data.status as 'open' | 'resolved'
+        status: data.status
       }
     };
   },

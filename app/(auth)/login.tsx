@@ -5,8 +5,19 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, type SignInResult } from '@/context/AuthContext';
 import { colors, fonts, radius } from '@/constants/theme';
+
+/**
+ * Land the user in the tree that matches the role on their profile.
+ * A cleaner provisioned from the admin portal already has a complete profile,
+ * so they go straight to the cleaner tabs and never see owner onboarding.
+ */
+function destinationFor({ isNewUser, role }: SignInResult) {
+  if (role === 'cleaner') return '/(cleaner-tabs)' as const;
+  if (isNewUser) return '/(setup)' as const;
+  return '/(tabs)' as const;
+}
 
 export default function Login() {
   const router = useRouter();
@@ -43,32 +54,24 @@ export default function Login() {
     if (otp.length !== 6) return;
     setSubmitting(true);
     setFormError(null);
-    const { error, isNewUser } = await verifyOtp(phone, otp);
+    const result = await verifyOtp(phone, otp);
     setSubmitting(false);
-    if (error) {
-      setFormError(error);
+    if (result.error) {
+      setFormError(result.error);
     } else {
-      if (isNewUser) {
-        router.replace('/(setup)');
-      } else {
-        router.replace('/(tabs)');
-      }
+      router.replace(destinationFor(result));
     }
   };
 
   const handleGoogleLogin = async () => {
     setSubmitting(true);
     setFormError(null);
-    const { error, isNewUser } = await googleLogin();
+    const result = await googleLogin();
     setSubmitting(false);
-    if (error) {
-      setFormError(error);
+    if (result.error) {
+      setFormError(result.error);
     } else {
-      if (isNewUser) {
-        router.replace('/(setup)');
-      } else {
-        router.replace('/(tabs)');
-      }
+      router.replace(destinationFor(result));
     }
   };
 

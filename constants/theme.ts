@@ -129,9 +129,10 @@ export const toneColors: Record<Tone, { fg: string; bg: string }> = {
 
 export const statusMeta: Record<
   CleaningStatusValue,
-  { label: string; tone: Tone; icon: 'clock-outline' | 'water' | 'check-circle-outline' }
+  { label: string; tone: Tone; icon: 'clock-outline' | 'water' | 'check-circle-outline' | 'close-circle-outline' }
 > = {
   waiting: { label: 'Waiting', tone: 'warning', icon: 'clock-outline' },
   cleaning: { label: 'In Progress', tone: 'primary', icon: 'water' },
   completed: { label: 'Completed', tone: 'success', icon: 'check-circle-outline' },
+  skipped: { label: 'Skipped', tone: 'danger', icon: 'close-circle-outline' },
 };
