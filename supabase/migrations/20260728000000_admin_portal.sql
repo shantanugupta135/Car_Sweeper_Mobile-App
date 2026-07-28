@@ -408,14 +408,21 @@ GRANT EXECUTE ON FUNCTION generate_daily_jobs(DATE) TO authenticated, service_ro
 -- reached the database was a local file:// URI that no owner could open.
 -- -----------------------------------------------------------------------------
 
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('wash-photos', 'wash-photos', TRUE)
-ON CONFLICT (id) DO NOTHING;
+-- Writing storage policies from SQL is permission-sensitive on managed
+-- Supabase. Keep it non-fatal: if it fails, create the `wash-photos` bucket
+-- (public) under Storage in the dashboard and everything else still applies.
+DO $$ BEGIN
+  INSERT INTO storage.buckets (id, name, public)
+  VALUES ('wash-photos', 'wash-photos', TRUE)
+  ON CONFLICT (id) DO NOTHING;
 
-DROP POLICY IF EXISTS "Wash photos readable by anyone" ON storage.objects;
-CREATE POLICY "Wash photos readable by anyone" ON storage.objects FOR SELECT
-  USING (bucket_id = 'wash-photos');
+  DROP POLICY IF EXISTS "Wash photos readable by anyone" ON storage.objects;
+  CREATE POLICY "Wash photos readable by anyone" ON storage.objects FOR SELECT
+    USING (bucket_id = 'wash-photos');
 
-DROP POLICY IF EXISTS "Wash photos uploadable by staff" ON storage.objects;
-CREATE POLICY "Wash photos uploadable by staff" ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'wash-photos' AND (is_admin() OR auth_role() = 'cleaner'));
+  DROP POLICY IF EXISTS "Wash photos uploadable by staff" ON storage.objects;
+  CREATE POLICY "Wash photos uploadable by staff" ON storage.objects FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'wash-photos' AND (is_admin() OR auth_role() = 'cleaner'));
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Could not configure the wash-photos bucket (%). Create it manually under Storage.', SQLERRM;
+END $$;

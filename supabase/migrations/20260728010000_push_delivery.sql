@@ -17,7 +17,14 @@
 --   supabase secrets set PUSH_HOOK_SECRET='<PUSH_HOOK_SECRET>'
 -- =============================================================================
 
-CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+-- pg_net may need enabling from the dashboard (Database > Extensions) on some
+-- projects. Don't let that abort the rest of the migration — the trigger below
+-- degrades to a warning without it, and in-app notifications keep working.
+DO $$ BEGIN
+  CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Could not enable pg_net (%). Enable it under Database > Extensions to get push delivery.', SQLERRM;
+END $$;
 
 CREATE OR REPLACE FUNCTION dispatch_push_notification()
 RETURNS TRIGGER
