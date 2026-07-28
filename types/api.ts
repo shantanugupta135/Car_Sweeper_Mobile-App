@@ -1,6 +1,11 @@
-export type Role = 'owner' | 'cleaner' | 'society_admin';
+/**
+ * admin   — the product owner; full access across the platform (web portal only)
+ * cleaner — cleans cars, scoped to their assigned society
+ * owner   — a car owner / subscriber, scoped to their own vehicles
+ */
+export type Role = 'owner' | 'cleaner' | 'admin';
 export type VehicleType = 'sedan' | 'suv' | 'hatchback' | 'bike';
-export type CleaningStatusValue = 'waiting' | 'cleaning' | 'completed';
+export type CleaningStatusValue = 'waiting' | 'cleaning' | 'completed' | 'skipped';
 export type ServiceStatus = 'completed' | 'missed';
 export type NotificationType = 'arrival' | 'completed' | 'photos' | 'billing' | 'general';
 export type TimeSlot = '6-8 AM' | '8-10 AM' | '4-6 PM';
@@ -125,7 +130,8 @@ export interface Complaint {
   description: string;
   vehicleId: string;
   createdAtIso: string;
-  status: 'open' | 'resolved';
+  /** `in_review` is set by the admin portal while a resolution is in flight. */
+  status: 'open' | 'in_review' | 'resolved';
 }
 
 export interface RatingSubmission {

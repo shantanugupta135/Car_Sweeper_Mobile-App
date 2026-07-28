@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, TextInput } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { vehicleService } from '@/services';
@@ -46,6 +46,10 @@ export default function SetupIndex() {
     });
   }, []);
 
+  // Cleaners are provisioned complete by the admin portal — owner onboarding
+  // (which insists on a vehicle) must never trap them.
+  if (user?.role === 'cleaner') return <Redirect href="/(cleaner-tabs)" />;
+
   const handleNextStep = () => {
     if (!name.trim()) return setError(t('setup.errorName'));
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) return setError(t('setup.errorEmail'));
@@ -75,11 +79,11 @@ export default function SetupIndex() {
       return setError(vRes.error.message);
     }
 
-    // 2. Complete onboarding profile update
+    // 2. Complete onboarding profile update. societyId is resolved from the
+    //    society name by the service — never invent one here, it is a real FK.
     const err = await completeOnboarding({
       name,
       email,
-      societyId: 'soc-new',
       societyName: society
     });
 

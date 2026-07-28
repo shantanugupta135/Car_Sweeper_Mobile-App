@@ -121,19 +121,17 @@ export default function JobDetail() {
     setSubmitting(false);
 
     if (res.error) {
-      if (res.error.code === 'offline_error') {
-        Alert.alert(
-          'Offline Mode Enabled',
-          'Wash completed successfully! Progress saved locally. It will auto-sync once you are back online.',
-          [{ text: 'OK', onPress: () => router.back() }]
-        );
-      } else {
-        Alert.alert('Error', res.error.message);
-      }
-    } else {
+      Alert.alert('Error', res.error.message);
+    } else if (res.data) {
       Alert.alert('Success', 'Wash completed and logged online!', [
         { text: 'OK', onPress: () => router.back() }
       ]);
+    } else {
+      Alert.alert(
+        'Saved Offline',
+        'Wash completed. Progress is saved on this device and will sync automatically once you are back online.',
+        [{ text: 'OK', onPress: () => router.back() }]
+      );
     }
   };
 
